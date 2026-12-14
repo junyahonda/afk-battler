@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 // Keep each tab, dialog and formation picker inside the browser's Back stack.
-// React batches multi-field actions (e.g. Settings -> guide) into one entry.
+// Replacing a dialog (e.g. Settings -> guide) keeps one dismissible layer.
 export function useGameHistory(route, restore) {
   const current = useRef(route),
     restoreRef = useRef(restore),
@@ -65,6 +65,16 @@ export function useGameHistory(route, restore) {
       next.page === prev.page;
     if (closedLayer && window.history.state?.depth > 0) {
       window.history.back();
+    } else if (
+      prev &&
+      (prev.modal || prev.help || prev.slot !== null) &&
+      (next.modal || next.help || next.slot !== null) &&
+      next.page === prev.page
+    ) {
+      window.history.replaceState(
+        { everdawn: next, depth: window.history.state?.depth || 0 },
+        "",
+      );
     } else {
       window.history.pushState(
         { everdawn: next, depth: (window.history.state?.depth || 0) + 1 },
