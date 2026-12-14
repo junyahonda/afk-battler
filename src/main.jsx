@@ -635,6 +635,9 @@ function App() {
     owned = HEROES.filter((h) => save.heroes[h.id]),
     earned = loot(save),
     activeBattle = battle || makeBattle(save),
+    fighting = battle && !battle.result
+      ? battle.units.filter((u) => u.side === "ally").map((u) => u.id)
+      : null,
     isBusy = running || (!!battle && !battle.result);
   const nav = [
     ["campaign", Swords, "Campaign"],
@@ -1134,14 +1137,14 @@ function App() {
                   </div>
                   <div className="section-title">
                     <h2>
-                      Your squad <span>{squadCount}/5</span>
+                      Your squad <span>{fighting?.length ?? squadCount}/5</span>
                     </h2>
                     <button onClick={() => changePage("formation")}>
                       Edit formation <ArrowRight size={14} />
                     </button>
                   </div>
                   <div className="squad-strip">
-                    {save.squad.filter(Boolean).map((id) => {
+                    {(fighting || save.squad.filter(Boolean)).map((id) => {
                       const h = heroById(id),
                         u = activeBattle.units.find((u) => u.id === id),
                         ready = u?.energy >= 100;
@@ -1955,7 +1958,7 @@ function App() {
                 save={save}
                 heroes={HEROES}
                 update={setSave}
-                fighting={isBusy ? battle?.units.filter((u) => u.side === "ally").map((u) => u.id) || [] : []}
+                fighting={fighting || []}
               />
             ) : modal === "hero" && selected ? (
               (() => {
