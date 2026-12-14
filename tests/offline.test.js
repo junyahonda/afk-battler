@@ -14,7 +14,18 @@ function worker() {
     addAll: async (urls) => {
       precached.push(...urls);
     },
-    match: async (request) => entries.get(key(request)),
+    match: async (request, options = {}) => {
+      const response = entries.get(key(request));
+      // A precache fetch has no Origin; ES module and cross-origin-mode style
+      // requests have one. Emulate CacheStorage's Vary matching, not just URLs.
+      if (
+        !options.ignoreVary &&
+        response?.headers.get("vary") === "Origin" &&
+        request.headers?.has("Origin")
+      )
+        return undefined;
+      return response;
+    },
     put: async (request, response) => {
       entries.set(key(request), response);
     },
@@ -63,10 +74,15 @@ function worker() {
       },
     },
   );
-  const request = (path, mode = "cors", method = "GET") => {
+  const request = (path, mode = "cors", method = "GET", headers = {}) => {
     let response;
     listeners.fetch({
-      request: { url: new URL(path, self.location.origin).href, mode, method },
+      request: {
+        url: new URL(path, self.location.origin).href,
+        mode,
+        method,
+        headers: new Headers(headers),
+      },
       respondWith: (value) => {
         response = value;
       },
@@ -137,4 +153,21 @@ test("opening artwork in its own tab cannot replace the offline HTML shell", asy
   await w.request("/art/hero-0.webp", "navigate");
   w.offline();
   assert.equal(await (await w.request("/", "navigate")).text(), "saved shell");
+});
+test("offline module and stylesheet requests reuse precache despite Vary: Origin", async () => {
+  const w = worker();
+  for (const file of ["game-v2.js", "game-v2.css"]) {
+    w.entries.set(
+      `https://afk.example/assets/${file}`,
+      new Response("cached bundle", { headers: { Vary: "Origin" } }),
+    );
+  }
+  w.offline();
+  for (const file of ["game-v2.js", "game-v2.css"]) {
+    const response = await w.request(`/assets/${file}`, "cors", "GET", {
+      Origin: "https://afk.example",
+    });
+    assert.equal(await response.text(), "cached bundle");
+  }
+  assert.equal(w.fetches, 0);
 });

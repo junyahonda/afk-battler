@@ -36,7 +36,11 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
-      const cached = await cache.match(navigation ? "/index.html" : request);
+      // Public same-origin static files do not vary by Origin. Module requests
+      // send Origin while precache requests may not (Vite serves Vary: Origin).
+      const cached = await cache.match(navigation ? "/index.html" : request, {
+        ignoreVary: true,
+      });
       if (!navigation && cached) return cached;
       try {
         const response = await fetch(request);
