@@ -1,0 +1,2043 @@
+import React, { useState, useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Swords,
+  Users,
+  Sparkles,
+  Map,
+  Backpack,
+  Settings,
+  ChevronRight,
+  ChevronLeft,
+  Volume2,
+  VolumeX,
+  Shield,
+  Flame,
+  Leaf,
+  Droplets,
+  Sun,
+  Moon,
+  Star,
+  Plus,
+  Check,
+  Coins,
+  Gem,
+  Hourglass,
+  Gift,
+  ArrowUp,
+  Heart,
+  Zap,
+  X,
+  Play,
+  Pause,
+  RotateCcw,
+  Download,
+  Upload,
+  Info,
+  Trophy,
+  Lock,
+  Compass,
+  ArrowRight,
+  Target,
+} from "lucide-react";
+import {
+  SAVE_KEY,
+  HEROES,
+  ENEMIES,
+  RELICS,
+  ELEMENTS,
+  heroById,
+  fmt,
+  freshSave,
+  cleanSave,
+  sameProgress,
+  stats,
+  squadPower,
+  synergy,
+  levelCost,
+  levelUp,
+  ascend,
+  equipRelic,
+  forgeRelic,
+  summon,
+  stageInfo,
+  rewards,
+  victory,
+  loot,
+  claimLoot,
+  offline,
+  daily,
+  makeBattle,
+  tickBattle,
+  enemyPower,
+} from "./game.js";
+import "./style.css";
+
+const ICONS = { Grove: Leaf, Flame, Tide: Droplets, Void: Moon, Light: Sun };
+function Element({ name, size = 14 }) {
+  const I = ICONS[name] || Leaf;
+  return <I size={size} style={{ color: ELEMENTS[name] }} />;
+}
+function Portrait({ h, className = "" }) {
+  return (
+    <img
+      className={"portrait " + className}
+      src={"/art/hero-" + h.art + ".webp"}
+      alt={h.name}
+      draggable="false"
+    />
+  );
+}
+function Resource({ type, value, small = false }) {
+  const I = type === "gold" ? Coins : type === "gems" ? Gem : Sparkles;
+  return (
+    <span className={"resource " + type + (small ? " small" : "")}>
+      <I size={small ? 15 : 18} />
+      <b>{fmt(value)}</b>
+    </span>
+  );
+}
+function Stars({ n = 1 }) {
+  return (
+    <span className="stars">
+      {Array.from({ length: n }, (_, i) => (
+        <Star key={i} size={10} fill="currentColor" />
+      ))}
+    </span>
+  );
+}
+
+// Each fighter is layered vector art: silhouettes remain crisp on small Android screens.
+function FighterArt({ u }) {
+  const mage = ["Mage", "Support"].includes(u.role),
+    tank = u.role === "Tank",
+    ranger = u.role === "Ranger";
+  return (
+    <svg viewBox="0 0 100 125" className="fighter-art" aria-hidden="true">
+      <defs>
+        <linearGradient id={"body-" + u.id} x2="1" y2="1">
+          <stop stopColor={u.color} />
+          <stop offset="1" stopColor="#263f3a" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="49" cy="116" rx="27" ry="6" fill="#061511" opacity=".5" />
+      <g className="body">
+        <path d="M29 54 Q48 42 69 55 L80 108 20 108Z" fill="#162d2a" />
+        <path
+          d="M31 58 18 95 30 99 44 70M65 57 82 88 73 96 55 71"
+          fill={u.color}
+        />
+        <path d="m35 91-4 24 13 1 8-23 5 23 13-1-6-26" fill="#243a36" />
+        <path d="m29 110 16 1v8H27Zm26 1 15-1 4 9H55Z" fill="#152521" />
+        <path
+          d="M31 55 Q49 47 66 55 L70 91 Q50 103 29 91Z"
+          fill={"url(#body-" + u.id + ")"}
+          stroke="#d6c895"
+          strokeWidth="1.2"
+        />
+        <path d="m34 57 15 27 15-27-15 7Z" fill="#e5d9ad" opacity=".6" />
+        <path d="M29 86h41v7H29Z" fill="#2a3029" />
+        <circle cx="49" cy="90" r="4" fill="#dfc075" />
+        <path d="M31 30 Q28 7 51 9 Q77 11 70 39L59 48 35 44Z" fill={u.hair} />
+        <ellipse
+          cx="50"
+          cy="37"
+          rx="17"
+          ry="19"
+          fill={
+            u.side === "enemy"
+              ? "#b3a1a0"
+              : u.id === "flora" || u.id === "oak"
+                ? "#bd916c"
+                : "#efd0ab"
+          }
+        />
+        <path
+          d="M31 33 Q28 8 53 11 Q76 12 70 34 L62 24 55 31 51 22 39 35Z"
+          fill={u.hair}
+        />
+        <path d="m34 38-8-5 8 13m33-8 8-5-8 13" fill="#d5b18c" />
+        <path
+          d="M40 38h5m11 0h5"
+          stroke="#233b36"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <path
+          d="m47 47 6 0"
+          stroke="#a67560"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        <path d="m32 23 16-7 20 7-2 5-17-5-15 6Z" fill="#d0b36c" />
+        {tank ? (
+          <>
+            <path
+              d="m29 53-12 9 4 12 16-10m28-11 14 8-3 14-17-11"
+              fill="#d2b574"
+              stroke="#7d815d"
+              strokeWidth="2"
+            />
+            <path
+              d="m17 72 21-3 1 26-13 13-14-12Z"
+              fill={u.color}
+              stroke="#eed695"
+              strokeWidth="3"
+            />
+            <path d="m27 78 1 21m-8-12 15-1" stroke="#eed695" strokeWidth="3" />
+            <path d="m79 43 3 33-6 2-3-32 3-11Z" fill="#e5ebdf" />
+            <path d="m70 77 19-2m-10 2 2 14" stroke="#c7a458" strokeWidth="4" />
+          </>
+        ) : mage ? (
+          <>
+            <path d="m78 48 1 59" stroke="#8c7551" strokeWidth="5" />
+            <path
+              d="m79 24 12 18-12 16-11-16Z"
+              fill={u.color}
+              stroke="#e7d6a5"
+              strokeWidth="2"
+            />
+            <circle
+              cx="79"
+              cy="41"
+              r="7"
+              fill="#e4fff1"
+              className="staff-glow"
+            />
+            <path d="M32 69 18 88l12 6 12-13" fill={u.color} />
+          </>
+        ) : ranger ? (
+          <>
+            <path
+              d="M80 43q27 29-1 58"
+              fill="none"
+              stroke="#d6bd7e"
+              strokeWidth="4"
+            />
+            <path d="m80 43-2 58" stroke="#f0e3bd" />
+            <path d="M56 72h40m-5-4 6 4-6 4" stroke="#e8e1bd" strokeWidth="2" />
+          </>
+        ) : (
+          <>
+            <path
+              d="m18 62 6 29-7 2-5-28 2-10Zm62 0-5 30 7 1 5-27-3-10Z"
+              fill="#d3e4d8"
+            />
+            <path d="m12 91 18-3m39 2 19 3" stroke="#c5a365" strokeWidth="4" />
+            <path d="M28 57q20 15 43-1l-5 13-39 4" fill="#b55c50" />
+          </>
+        )}
+        {u.weapon === "ball" && (
+          <circle
+            cx="77"
+            cy="77"
+            r="12"
+            fill="#d79551"
+            stroke="#573a27"
+            strokeWidth="2"
+          />
+        )}
+        {u.weapon === "mic" && (
+          <>
+            <path d="m78 68 1 28" stroke="#b1a9b9" strokeWidth="5" />
+            <ellipse cx="78" cy="64" rx="8" ry="10" fill="#bfc8b8" />
+          </>
+        )}
+        {u.weapon === "fist" && (
+          <>
+            <circle cx="22" cy="82" r="10" fill={u.color} stroke="#dac593" />
+            <circle cx="79" cy="82" r="10" fill={u.color} stroke="#dac593" />
+          </>
+        )}
+        {u.weapon === "hammer" && (
+          <>
+            <path d="m81 51-5 49" stroke="#9a754c" strokeWidth="6" />
+            <path
+              d="m65 42 29 3-1 17-29-2Z"
+              fill="#9caca0"
+              stroke="#dbcc91"
+              strokeWidth="2"
+            />
+          </>
+        )}
+        {u.weapon === "mushroom" && (
+          <path
+            d="M25 23Q48-9 75 23Z"
+            fill="#c76d5b"
+            stroke="#eeddb9"
+            strokeWidth="3"
+          />
+        )}
+        {u.weapon === "cannon" && (
+          <path
+            d="M67 68h29v14H67Z"
+            fill="#718c88"
+            stroke="#d5c17b"
+            strokeWidth="3"
+          />
+        )}
+        {u.weapon === "wrench" && (
+          <path
+            d="m77 92 6-40-8-7 3-9 4 6 7 1 4-6 1 12-7 5-3 39Z"
+            fill="#b0c0b4"
+          />
+        )}
+      </g>
+      {u.pose === "attack" && (
+        <path
+          className="slash-effect"
+          d="M75 23Q135 55 78 112Q113 63 75 23"
+          fill={u.color}
+          opacity=".8"
+        />
+      )}
+      {u.pose === "ultimate" && (
+        <>
+          <circle
+            className="ultimate-ring"
+            cx="50"
+            cy="65"
+            r="47"
+            fill="none"
+            stroke={u.color}
+            strokeWidth="4"
+          />
+          <path
+            className="ultimate-rays"
+            d="m50-5 5 39 31-21-21 31 39 6-39 5 21 31-31-21-5 39-6-39-31 21 21-31-39-5 39-6-21-31 31 21Z"
+            fill={u.color}
+            opacity=".3"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function App() {
+  const boot = useRef(null);
+  if (!boot.current) {
+    let s;
+    try {
+      s = cleanSave(JSON.parse(localStorage.getItem(SAVE_KEY)));
+    } catch {
+      s = freshSave();
+    }
+    boot.current = offline(s);
+  }
+  const [save, setSave] = useState(boot.current.save),
+    [page, setPage] = useState("campaign"),
+    [battle, setBattle] = useState(null),
+    [running, setRunning] = useState(false),
+    [visible, setVisible] = useState(!document.hidden),
+    [modal, setModal] = useState(boot.current.seconds > 60 ? "offline" : null),
+    [selected, setSelected] = useState(null),
+    [summons, setSummons] = useState([]),
+    [revealing, setRevealing] = useState(false),
+    [toast, setToast] = useState(""),
+    [filter, setFilter] = useState("All"),
+    [heroQuery, setHeroQuery] = useState(""),
+    [slot, setSlot] = useState(null),
+    [offlineReport, setOfflineReport] = useState(boot.current),
+    [help, setHelp] = useState(false),
+    [storageError, setStorageError] = useState(false);
+  const sr = useRef(save),
+    br = useRef(battle),
+    rewarded = useRef(false),
+    manual = useRef(null),
+    audio = useRef(null),
+    toastTimer = useRef(null),
+    importRef = useRef(null);
+  sr.current = save;
+  br.current = battle;
+  const notify = (msg) => {
+    setToast(msg);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 3500);
+  };
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }, [save]);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden) setSave((s) => ({ ...s, lastSeen: Date.now() }));
+    }, 15000);
+    const visibility = () => {
+      setVisible(!document.hidden);
+      if (document.hidden) {
+        setSave((s) => ({ ...s, lastSeen: Date.now() }));
+      } else {
+        const r = offline(sr.current);
+        setSave(r.save);
+        if (r.seconds > 60) {
+          setOfflineReport(r);
+          setModal("offline");
+          setRunning(false);
+          setBattle(null);
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", visibility);
+    const unload = () => {
+      try {
+        localStorage.setItem(
+          SAVE_KEY,
+          JSON.stringify({ ...sr.current, lastSeen: Date.now() }),
+        );
+      } catch {}
+    };
+    window.addEventListener("pagehide", unload);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", unload);
+    };
+  }, []);
+  useEffect(() => {
+    const sync = (e) => {
+      if (e.key !== SAVE_KEY || !e.newValue) return;
+      try {
+        // A queued storage event can be older than the actual current disk save.
+        const next = cleanSave(JSON.parse(localStorage.getItem(SAVE_KEY)));
+        const changed = !sameProgress(next, sr.current);
+        // Presence must still advance in hidden tabs, without canceling combat.
+        next.lastSeen = Math.max(next.lastSeen, sr.current.lastSeen);
+        sr.current = next;
+        setSave(next);
+        if (changed) {
+          setRunning(false);
+          setBattle(null);
+        }
+      } catch {}
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  useEffect(() => {
+    if (!running || !visible) return;
+    const t = setInterval(() => {
+      const command = manual.current;
+      manual.current = null;
+      setBattle((b) =>
+        b
+          ? tickBattle(
+              b,
+              0.1 * sr.current.speed,
+              sr.current.autoUlt,
+              Math.random,
+              command,
+            )
+          : b,
+      );
+    }, 100);
+    return () => clearInterval(t);
+  }, [running, visible]);
+  useEffect(() => {
+    if (!battle?.result || rewarded.current) return;
+    rewarded.current = true;
+    setRunning(false);
+    if (battle.result === "victory") {
+      setSave((s) => victory(s, battle.stage));
+      chime(true);
+    }
+  }, [battle?.result]);
+  useEffect(() => {
+    if (
+      battle?.result !== "victory" ||
+      !save.autoAdvance ||
+      modal ||
+      page !== "campaign"
+    )
+      return;
+    const t = setTimeout(() => startBattle(), 3500);
+    return () => clearTimeout(t);
+  }, [battle?.result, save.autoAdvance, modal, page]);
+  function chime(win = false) {
+    if (!sr.current.sound) return;
+    try {
+      audio.current ??= new (window.AudioContext ||
+        window.webkitAudioContext)();
+      const ctx = audio.current;
+      ctx.resume();
+      [0, 1, 2].forEach((_, i) => {
+        const o = ctx.createOscillator(),
+          g = ctx.createGain();
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.frequency.value = (win ? 440 : 330) * [1, 1.25, 1.5][i];
+        g.gain.setValueAtTime(0.025, ctx.currentTime + i * 0.1);
+        g.gain.exponentialRampToValueAtTime(
+          0.001,
+          ctx.currentTime + i * 0.1 + 0.3,
+        );
+        o.start(ctx.currentTime + i * 0.1);
+        o.stop(ctx.currentTime + i * 0.1 + 0.3);
+      });
+    } catch {}
+  }
+  function startBattle() {
+    if (!sr.current.squad.length) return;
+    rewarded.current = false;
+    setBattle(makeBattle(sr.current));
+    setRunning(true);
+    setPage("campaign");
+  }
+  function pull(count) {
+    const r = summon(sr.current, count);
+    if (!r) {
+      notify("Not enough Moonstones. Earn more in campaign or AFK loot.");
+      return;
+    }
+    setSave(r.save);
+    setSummons(r.results);
+    setRevealing(true);
+    setModal("summon");
+    chime();
+    setTimeout(() => setRevealing(false), 1000);
+  }
+  function claim() {
+    const l = loot(sr.current);
+    setSave((s) => claimLoot(s));
+    setModal(null);
+    notify(
+      `Collected ${fmt(l.gold)} gold, ${fmt(l.essence)} essence, and ${l.gems} Moonstones.`,
+    );
+    chime();
+  }
+  function chooseHero(h) {
+    if (slot !== null) {
+      setSave((s) => {
+        const squad = [...s.squad];
+        const existing = squad.indexOf(h.id);
+        if (existing >= 0)
+          [squad[slot], squad[existing]] = [squad[existing], squad[slot]];
+        else squad[slot] = h.id;
+        return { ...s, squad: squad.filter(Boolean) };
+      });
+      setSlot(null);
+      notify(h.name + " joined the formation.");
+      return;
+    }
+    setSelected(h);
+    setModal("hero");
+  }
+  const stage = stageInfo(save.stage),
+    power = squadPower(save),
+    owned = HEROES.filter((h) => save.heroes[h.id]),
+    earned = loot(save),
+    activeBattle = battle || makeBattle(save),
+    isBusy = running || (!!battle && !battle.result);
+  const nav = [
+    ["campaign", Swords, "Campaign"],
+    ["heroes", Users, "Heroes"],
+    ["summon", Sparkles, "Summon"],
+    ["formation", Map, "Formation"],
+    ["afk", Backpack, "AFK rewards"],
+  ];
+  const changePage = (p) => {
+    setPage(p);
+    setSlot(null);
+  };
+  const heroCard = (h, locked = false) => (
+    <button
+      key={h.id}
+      className={
+        "hero-card " + h.rarity.toLowerCase() + (locked ? " unowned" : "")
+      }
+      onClick={() => chooseHero(h)}
+      aria-label={
+        h.name +
+        (locked ? " not yet recruited" : " level " + save.heroes[h.id]?.level)
+      }
+    >
+      <div className="hero-image">
+        <Portrait h={h} />
+        <span className="element-dot">
+          <Element name={h.element} />
+        </span>
+        {!locked && (
+          <span className="level-tag">Lv. {save.heroes[h.id]?.level}</span>
+        )}
+        {locked && <Lock className="lock-icon" size={22} />}
+        <span className="rarity-tag">{h.rarity}</span>
+      </div>
+      <div className="hero-card-label">
+        <strong>{h.name}</strong>
+        <span>{h.role}</span>
+        <Stars n={save.heroes[h.id]?.stars || 1} />
+      </div>
+      {!locked && save.squad.includes(h.id) && (
+        <span className="in-squad">
+          <Check size={10} /> In squad
+        </span>
+      )}
+    </button>
+  );
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <a
+          className="brand"
+          href="#"
+          onClick={(e) => {
+            e.preventDefault();
+            changePage("campaign");
+          }}
+        >
+          <span className="brand-sigil">✧</span>
+          <span>
+            EVERDAWN<small>IDLE CHRONICLES</small>
+          </span>
+        </a>
+        <div className="nav-label">YOUR ADVENTURE</div>
+        <nav>
+          {nav.map(([id, I, label]) => (
+            <button
+              key={id}
+              onClick={() => changePage(id)}
+              className={page === id ? "active" : ""}
+            >
+              <I size={19} />
+              <span>{label}</span>
+              {id === "summon" && <span className="nav-new">NEW</span>}
+              {id === "afk" && earned.gold > 100 && <i />}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="journey-card">
+            <span className="tiny-label">A WORLD WORTH SAVING</span>
+            <h3>
+              Every hero
+              <br />
+              has a beginning.
+            </h3>
+            <span>Your adventure never sleeps.</span>
+            <Leaf size={74} />
+          </div>
+          <button
+            className="settings-link"
+            onClick={() => setModal("settings")}
+          >
+            <Settings size={17} /> Settings & save <ChevronRight size={15} />
+          </button>
+          <div className="local-state">
+            <span /> Progress saved on this device
+          </div>
+        </div>
+      </aside>
+      <div className="workspace">
+        <header className="topbar">
+          <div className="player">
+            <div className="player-avatar">
+              <Portrait h={HEROES[0]} />
+            </div>
+            <div>
+              <strong>Wanderer</strong>
+              <span>Adventurer · Lv. {Math.floor(save.cleared / 3) + 1}</span>
+            </div>
+          </div>
+          <div className="wallet">
+            <Resource type="gold" value={save.gold} />
+            <Resource type="gems" value={save.gems} />
+            <Resource type="essence" value={save.essence} />
+          </div>
+          <button
+            className="icon-btn sound-btn"
+            aria-label={save.sound ? "Mute sound" : "Enable sound"}
+            onClick={() => {
+              setSave((s) => ({ ...s, sound: !s.sound }));
+              if (!save.sound) {
+                sr.current = { ...save, sound: true };
+                chime();
+              }
+            }}
+          >
+            {save.sound ? <Volume2 size={19} /> : <VolumeX size={19} />}
+          </button>
+          <button
+            className="icon-btn mobile-settings"
+            aria-label="Settings"
+            onClick={() => setModal("settings")}
+          >
+            <Settings size={18} />
+          </button>
+        </header>
+        {storageError && (
+          <div className="save-warning">
+            Device storage is unavailable. Export your save in Settings before
+            closing.
+          </div>
+        )}
+        <main>
+          <div className="page-heading">
+            <div>
+              <div className="eyebrow">
+                <span /> THE ADVENTURE CONTINUES
+              </div>
+              <h1>
+                {page === "campaign"
+                  ? "A new dawn. A new legend."
+                  : page === "heroes"
+                    ? "Extraordinary, together."
+                    : page === "summon"
+                      ? "A little fate. A little stardust."
+                      : page === "formation"
+                        ? "Find your fighting spirit."
+                        : "The world keeps turning."}
+              </h1>
+              <p>
+                {page === "campaign"
+                  ? "Gather your heroes. Follow the light. Leave your mark."
+                  : page === "heroes"
+                    ? "Meet your heroes. Nurture their power. Discover their stories."
+                    : page === "summon"
+                      ? "Beyond the veil, a new companion awaits."
+                      : page === "formation"
+                        ? "Five heroes. Endless possibilities. Make every position count."
+                        : "Even when you rest, your heroes are out making history."}
+              </p>
+            </div>
+            <button
+              className="subtle-button how-to"
+              onClick={() => setHelp(true)}
+            >
+              <Info size={15} /> Field guide
+            </button>
+          </div>
+          <div
+            className={
+              "content-grid " + (page !== "campaign" ? "wide-page" : "")
+            }
+          >
+            <section className="primary-content">
+              {page === "campaign" && (
+                <>
+                  <div className="chapter-bar">
+                    <div className="chapter-emblem">
+                      <Leaf size={22} />
+                    </div>
+                    <div>
+                      <span className="tiny-label">
+                        CHAPTER {String(stage.chapter).padStart(2, "0")}
+                      </span>
+                      <h2>{stage.region}</h2>
+                    </div>
+                    <span className="chapter-badge">
+                      {stage.node - 1} / 10 stages
+                    </span>
+                  </div>
+                  <div className="stage-path" aria-label="Chapter stages">
+                    {Array.from({ length: 10 }, (_, i) => (
+                      <React.Fragment key={i}>
+                        {i > 0 && (
+                          <div
+                            className={
+                              "path-line " + (i < stage.node ? "cleared" : "")
+                            }
+                          />
+                        )}
+                        <div
+                          className={
+                            "stage-node " +
+                            (i + 1 < stage.node
+                              ? "cleared"
+                              : i + 1 === stage.node
+                                ? "current"
+                                : "locked")
+                          }
+                          title={i === 9 ? "Chapter boss" : "Stage " + (i + 1)}
+                        >
+                          {i + 1 < stage.node ? (
+                            <Check size={14} />
+                          ) : i === 9 ? (
+                            <Flame size={17} />
+                          ) : (
+                            i + 1
+                          )}
+                          <span>
+                            {stage.chapter}-{i + 1}
+                          </span>
+                        </div>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                  <div
+                    className={
+                      "arena " +
+                      (activeBattle.events.some((e) => e.type === "skill")
+                        ? "magic-active"
+                        : "")
+                    }
+                  >
+                    <div className="arena-shade" />
+                    <div className="arena-top">
+                      <div className="arena-place">
+                        <span className="live-dot" />
+                        {stageInfo(activeBattle.stage).name}
+                        <small>
+                          STAGE {stageInfo(activeBattle.stage).label}
+                          {stageInfo(activeBattle.stage).boss ? " · BOSS" : ""}
+                        </small>
+                      </div>
+                      <div className="battle-clock">
+                        <Hourglass size={13} />
+                        {Math.max(0, 90 - Math.floor(activeBattle.elapsed))}s
+                      </div>
+                    </div>
+                    <div className="ambient a1" />
+                    <div className="ambient a2" />
+                    <div className="ambient a3" />
+                    {!battle && (
+                      <div className="arena-intro">
+                        <span>THE VERDANT REACH</span>
+                        <h3>Adventure awaits.</h3>
+                        <p>Your next story begins here.</p>
+                      </div>
+                    )}
+                    <div className="battlefield">
+                      {activeBattle.units.map((u) => {
+                        const positions =
+                          u.side === "ally"
+                            ? [
+                                [32, 63],
+                                [17, 77],
+                                [13, 45],
+                                [29, 28],
+                                [9, 17],
+                              ]
+                            : [
+                                [65, 57],
+                                [81, 77],
+                                [85, 42],
+                                [70, 25],
+                                [91, 17],
+                              ];
+                        const [x, y] = positions[u.slot];
+                        return (
+                          <div
+                            key={u.id}
+                            className={
+                              "fighter " +
+                              u.side +
+                              " " +
+                              u.pose +
+                              (u.hp <= 0 ? " fallen" : "") +
+                              (u.boss ? " boss" : "")
+                            }
+                            style={{
+                              left: x + "%",
+                              top: y + "%",
+                              "--unit-color": u.color,
+                            }}
+                          >
+                            <div className="unit-bars">
+                              <div className="unit-health">
+                                <i
+                                  style={{
+                                    width: (100 * u.hp) / u.maxHp + "%",
+                                  }}
+                                />
+                              </div>
+                              <div className="unit-energy">
+                                <i style={{ width: u.energy + "%" }} />
+                              </div>
+                            </div>
+                            <FighterArt u={u} />
+                            <span className="unit-name">{u.name}</span>
+                            {activeBattle.events
+                              .filter((e) => e.unit === u.id)
+                              .map((e) => (
+                                <span
+                                  key={e.id}
+                                  className={"combat-float " + e.type}
+                                  style={{ color: e.color }}
+                                >
+                                  {e.value}
+                                </span>
+                              ))}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {battle?.result && (
+                      <div className={"battle-result " + battle.result}>
+                        <Trophy size={28} />
+                        <h3>
+                          {battle.result === "victory"
+                            ? "VICTORY"
+                            : "REGROUP & RISE"}
+                        </h3>
+                        <p>
+                          {battle.result === "victory"
+                            ? "Another step toward the dawn."
+                            : "Level up your heroes and try again."}
+                        </p>
+                        {battle.result === "victory" && (
+                          <div className="result-loot">
+                            <Resource
+                              small
+                              type="gold"
+                              value={rewards(battle.stage).gold}
+                            />
+                            <Resource
+                              small
+                              type="gems"
+                              value={rewards(battle.stage).gems}
+                            />
+                            <Resource
+                              small
+                              type="essence"
+                              value={rewards(battle.stage).essence}
+                            />
+                          </div>
+                        )}
+                        {battle.result === "victory" &&
+                          battle.stage % 3 === 0 && (
+                            <span className="relic-drop">
+                              <Gem size={12} /> Relic discovered · or +40
+                              Stardust if owned
+                            </span>
+                          )}
+                      </div>
+                    )}
+                    <div className="arena-footer">
+                      <span>
+                        <Shield size={13} /> {fmt(power)}{" "}
+                        <small>SQUAD POWER</small>
+                      </span>
+                      <span className="enemy-power">
+                        <Swords size={13} />{" "}
+                        {fmt(enemyPower(activeBattle.stage))}{" "}
+                        <small>ENEMY POWER</small>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="battle-controls">
+                    <div className="battle-toggles">
+                      <button
+                        className={"toggle-chip " + (save.autoUlt ? "on" : "")}
+                        onClick={() =>
+                          setSave((s) => ({ ...s, autoUlt: !s.autoUlt }))
+                        }
+                      >
+                        <Zap size={14} /> AUTO{" "}
+                        <span>{save.autoUlt ? "ON" : "OFF"}</span>
+                      </button>
+                      <button
+                        className="toggle-chip"
+                        onClick={() =>
+                          setSave((s) => ({
+                            ...s,
+                            speed: s.speed === 3 ? 1 : s.speed + 1,
+                          }))
+                        }
+                      >
+                        <ChevronRight size={16} />
+                        {save.speed}× SPEED
+                      </button>
+                      <button
+                        className={
+                          "auto-next " + (save.autoAdvance ? "on" : "")
+                        }
+                        onClick={() =>
+                          setSave((s) => ({
+                            ...s,
+                            autoAdvance: !s.autoAdvance,
+                          }))
+                        }
+                      >
+                        <span className="switch" />
+                        Auto-advance
+                      </button>
+                    </div>
+                    <button
+                      className="primary-button battle-button"
+                      onClick={() =>
+                        battle && !battle.result
+                          ? setRunning(!running)
+                          : startBattle()
+                      }
+                    >
+                      {running ? <Pause size={17} /> : <Swords size={17} />}{" "}
+                      {running
+                        ? "Pause battle"
+                        : battle && !battle.result
+                          ? "Resume battle"
+                          : battle?.result === "defeat"
+                            ? "Try again"
+                            : "Begin battle"}
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                  <div className="section-title">
+                    <h2>
+                      Your squad <span>{save.squad.length}/5</span>
+                    </h2>
+                    <button onClick={() => changePage("formation")}>
+                      Edit formation <ArrowRight size={14} />
+                    </button>
+                  </div>
+                  <div className="squad-strip">
+                    {save.squad.map((id) => {
+                      const h = heroById(id),
+                        u = activeBattle.units.find((u) => u.id === id),
+                        ready = u?.energy >= 100;
+                      return (
+                        <button
+                          key={id}
+                          className={
+                            "squad-mini " + (ready ? "ultimate-ready" : "")
+                          }
+                          onClick={() => {
+                            if (battle && !battle.result) {
+                              if (ready) {
+                                manual.current = id;
+                                notify(h.skill + " ready!");
+                              } else notify("Ultimate charges during combat.");
+                            } else chooseHero(h);
+                          }}
+                        >
+                          <div className="mini-portrait">
+                            <Portrait h={h} />
+                            <span>
+                              <Element name={h.element} size={11} />
+                            </span>
+                          </div>
+                          <strong>{h.name}</strong>
+                          <small>
+                            Lv. {save.heroes[id].level} <span>{h.role}</span>
+                          </small>
+                          <div className="mini-energy">
+                            <i style={{ width: (u?.energy || 0) + "%" }} />
+                          </div>
+                          {ready && <span className="ult-label">ULTIMATE</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+              {page === "heroes" && (
+                <>
+                  <div className="section-title">
+                    <h2>
+                      Hero collection{" "}
+                      <span>
+                        {owned.length} / {HEROES.length}
+                      </span>
+                    </h2>
+                    <span className="quiet">Tap a hero to upgrade</span>
+                  </div>
+                  <div className="collection-summary">
+                    <span>
+                      <Users size={16} /> 60 heroes
+                    </span>
+                    <span>
+                      <Target size={16} /> 24 enemies
+                    </span>
+                    <span>
+                      <Gem size={16} /> {Object.keys(save.relics).length}/12
+                      relics
+                    </span>
+                    <span className="dust-wallet">
+                      <Sparkles size={15} /> {fmt(save.dust)} Stardust
+                    </span>
+                  </div>
+                  <input
+                    className="hero-search"
+                    placeholder="Find a hero, role, element, or story…"
+                    value={heroQuery}
+                    onChange={(e) => setHeroQuery(e.target.value)}
+                    aria-label="Search heroes"
+                  />
+                  <div className="filter-row">
+                    {[
+                      "All",
+                      "Tank",
+                      "Ranger",
+                      "Mage",
+                      "Assassin",
+                      "Support",
+                      "Relics",
+                      "Enemies",
+                    ].map((f) => (
+                      <button
+                        className={filter === f ? "active" : ""}
+                        key={f}
+                        onClick={() => setFilter(f)}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                  {filter === "Relics" ? (
+                    <>
+                      <p className="notice">
+                        Discover a relic every 3 campaign stages. Duplicate
+                        relics become 40 Stardust. Equip relics in a hero's
+                        detail panel, then forge them here.
+                      </p>
+                      <div className="relic-grid">
+                        {RELICS.map((r) => {
+                          const rank = save.relics[r.id];
+                          return (
+                            <div
+                              key={r.id}
+                              className={
+                                "relic-card " + (!rank ? "unowned" : "")
+                              }
+                            >
+                              <div className="relic-symbol">
+                                {r.icon === "sword" ? (
+                                  <Swords />
+                                ) : r.icon === "heart" ? (
+                                  <Heart />
+                                ) : r.icon === "shield" ? (
+                                  <Shield />
+                                ) : r.icon === "flame" ? (
+                                  <Flame />
+                                ) : r.icon === "leaf" ? (
+                                  <Leaf />
+                                ) : r.icon === "moon" ? (
+                                  <Moon />
+                                ) : (
+                                  <Gem />
+                                )}
+                              </div>
+                              <span className="tiny-label">
+                                {r.rarity}{" "}
+                                {rank ? "· RANK " + rank : "· UNDISCOVERED"}
+                              </span>
+                              <h3>{r.name}</h3>
+                              <p>{r.desc}</p>
+                              <span className="relic-stats">
+                                ATK +
+                                {Math.round(
+                                  r.atk * (1 + ((rank || 1) - 1) * 0.2) * 100,
+                                )}
+                                % · HP +
+                                {Math.round(
+                                  r.hp * (1 + ((rank || 1) - 1) * 0.2) * 100,
+                                )}
+                                %
+                              </span>
+                              <button
+                                className="secondary-button full"
+                                disabled={
+                                  !rank ||
+                                  rank >= 10 ||
+                                  save.dust < rank * 25 ||
+                                  save.gold < rank * 300
+                                }
+                                onClick={() =>
+                                  setSave((s) => forgeRelic(s, r.id))
+                                }
+                              >
+                                {rank >= 10
+                                  ? "Max rank"
+                                  : rank
+                                    ? "Forge · " +
+                                      rank * 25 +
+                                      " Stardust · " +
+                                      rank * 300 +
+                                      " gold"
+                                    : "Unlock in campaign"}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : filter === "Enemies" ? (
+                    <>
+                      <p className="notice">
+                        Meet the Rift's troublemakers. Four region bosses appear
+                        every tenth stage.
+                      </p>
+                      <div className="enemy-grid">
+                        {ENEMIES.filter((h) =>
+                          (h.name + " " + h.role + " " + h.element)
+                            .toLowerCase()
+                            .includes(heroQuery.toLowerCase()),
+                        ).map((h, i) => (
+                          <div className="enemy-codex-card" key={h.id}>
+                            <div className="enemy-art">
+                              <FighterArt
+                                u={{ ...h, id: "codex-" + h.id, side: "enemy" }}
+                              />
+                            </div>
+                            <div>
+                              <span className="tiny-label">
+                                {i >= 20
+                                  ? "REGION BOSS"
+                                  : h.element + " · " + h.role}
+                              </span>
+                              <h3>{h.name}</h3>
+                              <p>{h.skill}</p>
+                              <span className="quiet">
+                                Base HP {fmt(h.hp)} · ATK {h.atk}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="hero-grid">
+                      {HEROES.filter(
+                        (h) =>
+                          (filter === "All" || h.role === filter) &&
+                          (
+                            h.name +
+                            " " +
+                            h.title +
+                            " " +
+                            h.element +
+                            " " +
+                            h.role +
+                            " " +
+                            (h.lore || "")
+                          )
+                            .toLowerCase()
+                            .includes(heroQuery.toLowerCase()),
+                      ).map((h) => heroCard(h, !save.heroes[h.id]))}
+                    </div>
+                  )}
+                </>
+              )}
+              {page === "summon" && (
+                <>
+                  <div className="summon-banner">
+                    <div className="summon-copy">
+                      <span className="pill">
+                        <Sparkles size={12} /> THE CELESTIAL GATE
+                      </span>
+                      <h2>
+                        Written
+                        <br />
+                        in the stars.
+                      </h2>
+                      <p>
+                        Some bonds are simply meant to be.
+                        <br />
+                        Discover the heroes who will shape your story.
+                      </p>
+                      <span className="featured-name">
+                        <Stars n={5} />
+                        <strong>Nyx</strong>Beyond the Veil · Legendary
+                      </span>
+                    </div>
+                    <div className="portal" />
+                    <Portrait h={HEROES[5]} className="featured-hero" />
+                    <span className="banner-footer">
+                      EVERY SUMMON BRINGS A NEW POSSIBILITY
+                    </span>
+                  </div>
+                  <div className="summon-panel">
+                    <div className="pity-info">
+                      <span>
+                        <Shield size={16} /> Your wish is never wasted.
+                      </span>
+                      <strong>{save.pity} / 50</strong>
+                      <div className="pity-bar">
+                        <i style={{ width: save.pity * 2 + "%" }} />
+                      </div>
+                      <small>
+                        Legendary guaranteed within {50 - save.pity} summons.
+                        Any Legendary resets pity.
+                      </small>
+                    </div>
+                    <div className="summon-actions">
+                      <button
+                        className="secondary-button"
+                        onClick={() => pull(1)}
+                        disabled={save.gems < 300}
+                      >
+                        <Sparkles size={16} />
+                        <span>
+                          Summon ×1
+                          <small>
+                            <Gem size={12} /> 300
+                          </small>
+                        </span>
+                      </button>
+                      <button
+                        className="primary-button"
+                        onClick={() => pull(10)}
+                        disabled={save.gems < 2700}
+                      >
+                        <Sparkles size={20} />
+                        <span>
+                          Summon ×10
+                          <small>
+                            <Gem size={12} /> 2,700 <s>3,000</s>
+                          </small>
+                        </span>
+                        <span className="discount">SAVE 10%</span>
+                      </button>
+                    </div>
+                    <p className="summon-rates">
+                      Rare 72% · Epic 24% · Legendary 4%{" "}
+                      <button onClick={() => setModal("rates")}>
+                        Details <Info size={12} />
+                      </button>
+                    </p>
+                  </div>
+                  <div className="section-title">
+                    <h2>Familiar faces. New adventures.</h2>
+                  </div>
+                  <div className="hero-grid showcase">
+                    {[HEROES[6], HEROES[9], HEROES[7], HEROES[11]].map((h) => (
+                      <div
+                        key={h.id}
+                        className={"hero-card " + h.rarity.toLowerCase()}
+                      >
+                        <div className="hero-image">
+                          <Portrait h={h} />
+                          <span className="rarity-tag">{h.rarity}</span>
+                        </div>
+                        <div className="hero-card-label">
+                          <strong>{h.name}</strong>
+                          <span>{h.title}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+              {page === "formation" && (
+                <>
+                  <div className="formation-panel">
+                    <div className="section-title">
+                      <h2>Battle formation</h2>
+                      <span className="power-tag">
+                        <Swords size={15} />
+                        {fmt(power)}
+                      </span>
+                    </div>
+                    <p className="quiet">
+                      Tap a position, then choose a hero below. Tanks protect
+                      the front line.
+                    </p>
+                    <div className="formation-board">
+                      <div className="formation-line">
+                        <span>BACK LINE</span>
+                        {[2, 3, 4].map((i) => (
+                          <button
+                            key={i}
+                            className={
+                              "formation-slot " + (slot === i ? "selected" : "")
+                            }
+                            onClick={() => setSlot(i)}
+                            aria-label={"Change position " + (i + 1)}
+                          >
+                            {save.squad[i] ? (
+                              <>
+                                <Portrait h={heroById(save.squad[i])} />
+                                <strong>{heroById(save.squad[i]).name}</strong>
+                              </>
+                            ) : (
+                              <Plus />
+                            )}
+                            <span className="slot-num">{i + 1}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="formation-line">
+                        <span>FRONT LINE</span>
+                        {[0, 1].map((i) => (
+                          <button
+                            key={i}
+                            className={
+                              "formation-slot " + (slot === i ? "selected" : "")
+                            }
+                            onClick={() => setSlot(i)}
+                            aria-label={"Change position " + (i + 1)}
+                          >
+                            {save.squad[i] ? (
+                              <>
+                                <Portrait h={heroById(save.squad[i])} />
+                                <strong>{heroById(save.squad[i]).name}</strong>
+                              </>
+                            ) : (
+                              <Plus />
+                            )}
+                            <span className="slot-num">{i + 1}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="formation-direction">
+                        <Swords size={20} />
+                        <span>ENEMY FRONT</span>
+                      </div>
+                    </div>
+                    <div className="synergy-row">
+                      {synergy(save).map(([e, n]) => (
+                        <span key={e}>
+                          <Element name={e} />
+                          {e} <b>{n}/3</b>
+                        </span>
+                      ))}
+                    </div>
+                    <p className="quiet synergy-note">
+                      3 heroes of one element grant the entire squad +15%
+                      attack.
+                    </p>
+                  </div>
+                  <div className="section-title">
+                    <h2>
+                      {slot !== null
+                        ? "Choose a hero for position " + (slot + 1)
+                        : "Available heroes"}
+                    </h2>
+                    {slot !== null && (
+                      <button onClick={() => setSlot(null)}>
+                        Cancel selection <X size={14} />
+                      </button>
+                    )}
+                  </div>
+                  {isBusy && (
+                    <p className="notice">
+                      Formation changes take effect at the start of your next
+                      battle.
+                    </p>
+                  )}
+                  <div className="hero-grid">
+                    {owned.map((h) => heroCard(h))}
+                  </div>
+                </>
+              )}
+              {page === "afk" && (
+                <div className="afk-page">
+                  <div className="treasure-illustration">
+                    <div className="treasure-rays" />
+                    <Gift size={100} strokeWidth={1} />
+                    <Sparkles className="treasure-spark s1" />
+                    <Star className="treasure-spark s2" />
+                    <Sparkles className="treasure-spark s3" />
+                  </div>
+                  <span className="eyebrow">A WELL-EARNED REST</span>
+                  <h2>
+                    They adventure.
+                    <br />
+                    You reap the rewards.
+                  </h2>
+                  <p>
+                    Your squad gathers supplies while you're away.
+                    <br />
+                    The further you travel, the richer the rewards.
+                  </p>
+                  <div className="loot-cards">
+                    <div>
+                      <Coins />
+                      <strong>{fmt(earned.gold)}</strong>
+                      <span>Gold</span>
+                    </div>
+                    <div>
+                      <Sparkles />
+                      <strong>{fmt(earned.essence)}</strong>
+                      <span>Hero essence</span>
+                    </div>
+                    <div>
+                      <Gem />
+                      <strong>{earned.gems}</strong>
+                      <span>Moonstones</span>
+                    </div>
+                  </div>
+                  <button className="primary-button" onClick={claim}>
+                    <Gift size={17} /> Collect rewards <ArrowRight size={16} />
+                  </button>
+                  <div className="afk-meter">
+                    <div>
+                      <span>
+                        Accumulated {Math.floor(earned.seconds / 3600)}h{" "}
+                        {Math.floor((earned.seconds % 3600) / 60)}m
+                      </span>
+                      <span>12h capacity</span>
+                    </div>
+                    <div className="pity-bar">
+                      <i style={{ width: earned.seconds / 432 + "%" }} />
+                    </div>
+                  </div>
+                  <div className="afk-details">
+                    <span>
+                      <Coins size={15} />
+                      {fmt((0.35 + save.cleared * 0.045) * 3600)} gold / hour
+                    </span>
+                    <span>
+                      <Sparkles size={15} />
+                      {fmt((0.055 + save.cleared * 0.008) * 3600)} essence /
+                      hour
+                    </span>
+                  </div>
+                  <p className="quiet">
+                    Offline campaign advances every 90 seconds when auto-advance
+                    is on and your squad is strong enough (up to 40 stages per
+                    return).
+                  </p>
+                </div>
+              )}
+            </section>
+            <aside className="right-rail">
+              <div className="daily-card">
+                <div className="rail-heading">
+                  <Gift size={16} />
+                  <h3>A little boost</h3>
+                  <span>DAILY</span>
+                </div>
+                <p>A gift for the road ahead.</p>
+                <div className="daily-loot">
+                  <Resource small type="gems" value={400} />
+                  <Resource small type="gold" value={1000} />
+                </div>
+                <button
+                  className="secondary-button"
+                  disabled={
+                    save.lastDaily === new Date().toISOString().slice(0, 10)
+                  }
+                  onClick={() => {
+                    setSave((s) => daily(s));
+                    notify("Daily supplies collected. Come back tomorrow!");
+                  }}
+                >
+                  {save.lastDaily === new Date().toISOString().slice(0, 10) ? (
+                    <>
+                      <Check size={14} /> Collected
+                    </>
+                  ) : (
+                    <>
+                      Claim daily supplies <ChevronRight size={14} />
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className="rail-card idle-card">
+                <div className="rail-heading">
+                  <Hourglass size={16} />
+                  <h3>Never truly idle</h3>
+                  <span className="green-dot" />
+                </div>
+                <p>Your heroes are always at work.</p>
+                <div className="idle-visual">
+                  <Backpack size={47} strokeWidth={1} />
+                  <Sparkles size={18} />
+                </div>
+                <div className="idle-total">
+                  <Resource small type="gold" value={earned.gold} />
+                  <Resource small type="essence" value={earned.essence} />
+                </div>
+                <button
+                  onClick={() => {
+                    setOfflineReport({ seconds: earned.seconds, stages: 0 });
+                    setModal("offline");
+                  }}
+                >
+                  Collect AFK rewards <ArrowRight size={14} />
+                </button>
+                <small>Up to 12 hours of rewards</small>
+              </div>
+              <div className="rail-card squad-bonus">
+                <div className="rail-heading">
+                  <Leaf size={16} />
+                  <h3>Better together</h3>
+                </div>
+                <p>Elemental bonds make us stronger.</p>
+                {synergy(save)
+                  .slice(0, 3)
+                  .map(([e, n]) => (
+                    <div className="bond" key={e}>
+                      <Element name={e} />
+                      <span>{e} bond</span>
+                      <b>{n} / 3</b>
+                      <div>
+                        {[1, 2, 3].map((i) => (
+                          <i
+                            className={i <= n ? "filled" : ""}
+                            key={i}
+                            style={{ "--bond-color": ELEMENTS[e] }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                <div className="bond-tip">
+                  {synergy(save).some(([, n]) => n >= 3)
+                    ? "+15% squad attack active"
+                    : "Deploy 3 of one element for +15% ATK."}
+                </div>
+              </div>
+              <div className="rail-tip">
+                <Compass size={21} />
+                <p>
+                  Great journeys start
+                  <br />
+                  with a single summon.
+                </p>
+              </div>
+            </aside>
+          </div>
+          <footer className="page-footer">
+            <span>
+              EVERDAWN <i>✧</i> YOUR ADVENTURE NEVER SLEEPS
+            </span>
+            <span>Local save · No account needed</span>
+          </footer>
+        </main>
+      </div>
+      <nav className="mobile-nav">
+        {nav.map(([id, I, label]) => (
+          <button
+            key={id}
+            className={page === id ? "active" : ""}
+            onClick={() => changePage(id)}
+          >
+            <I size={20} />
+            <span>{id === "afk" ? "AFK loot" : label}</span>
+          </button>
+        ))}
+      </nav>
+      {toast && (
+        <div className="toast" role="status">
+          <Check size={17} />
+          {toast}
+        </div>
+      )}
+      {(modal || help) && (
+        <div
+          className="modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setModal(null);
+              setHelp(false);
+              setSelected(null);
+            }
+          }}
+        >
+          <section
+            className={"modal " + (modal === "summon" ? "summon-modal" : "")}
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              help
+                ? "Field guide"
+                : modal === "hero"
+                  ? selected?.name
+                  : modal === "offline"
+                    ? "AFK rewards"
+                    : modal === "summon"
+                      ? "Summon results"
+                      : modal === "settings"
+                        ? "Settings and save"
+                        : "Summon rates"
+            }
+          >
+            <button
+              className="modal-close icon-btn"
+              aria-label="Close dialog"
+              onClick={() => {
+                setModal(null);
+                setHelp(false);
+                setSelected(null);
+              }}
+            >
+              <X size={20} />
+            </button>
+            {help ? (
+              <>
+                <div className="modal-icon">
+                  <Compass />
+                </div>
+                <span className="eyebrow">THE WANDERER’S HANDBOOK</span>
+                <h2>A small guide to a grand adventure.</h2>
+                <div className="guide-list">
+                  <p>
+                    <Swords />
+                    <span>
+                      <b>Follow the campaign</b>Tap Begin battle. Heroes attack
+                      automatically; turn Auto off to trigger charged ultimates
+                      by tapping a hero. Try 2× or 3× speed.
+                    </span>
+                  </p>
+                  <p>
+                    <Users />
+                    <span>
+                      <b>Grow your squad</b>Upgrade heroes with gold and
+                      essence. Duplicates provide copies for ascension. Three of
+                      one element boost your entire squad's attack.
+                    </span>
+                  </p>
+                  <p>
+                    <Sparkles />
+                    <span>
+                      <b>Wish upon a star</b>Summon heroes with Moonstones. A
+                      Legendary is guaranteed within 50 pulls. All currency is
+                      earned by playing. No purchases.
+                    </span>
+                  </p>
+                  <p>
+                    <Hourglass />
+                    <span>
+                      <b>Come back to more</b>Loot accumulates for up to 12
+                      hours. After your first victory, offline auto-advance
+                      clears stages your squad safely outpowers. Keep
+                      auto-advance on.
+                    </span>
+                  </p>
+                </div>
+                <p className="notice">
+                  Your save belongs to this browser and device. Export a backup
+                  in Settings before clearing browser data or switching devices.
+                </p>
+              </>
+            ) : modal === "hero" && selected ? (
+              (() => {
+                const h = selected,
+                  isOwned = !!save.heroes[h.id],
+                  o = save.heroes[h.id] || { level: 1, stars: 1, copies: 0 },
+                  st = stats(h, o),
+                  c = levelCost(o);
+                return (
+                  <>
+                    <div
+                      className={"hero-detail-art " + h.rarity.toLowerCase()}
+                    >
+                      <Portrait h={h} />
+                      <span className="pill">
+                        {h.rarity} · {h.element}
+                      </span>
+                    </div>
+                    <div className="detail-heading">
+                      <div>
+                        <span className="eyebrow">{h.title}</span>
+                        <h2>{h.name}</h2>
+                      </div>
+                      <Stars n={o.stars} />
+                    </div>
+                    <div className="detail-stats">
+                      <span>
+                        <Heart /> {fmt(st.hp)} <small>Health</small>
+                      </span>
+                      <span>
+                        <Swords /> {fmt(st.atk)} <small>Attack</small>
+                      </span>
+                      <span>
+                        <Shield /> {h.role}
+                        <small>Role</small>
+                      </span>
+                    </div>
+                    {h.lore && <p className="hero-lore">{h.lore}</p>}
+                    <div className="skill-desc">
+                      <Zap size={20} />
+                      <div>
+                        <strong>{h.skill}</strong>
+                        <p>
+                          {h.desc}
+                          {h.signature
+                            ? " Bonus: " +
+                              {
+                                burn: "burns targets for 5 seconds.",
+                                poison: "poisons targets for 5 seconds.",
+                                slow: "delays the next enemy attack.",
+                                stun: "stuns targets for 1.5 seconds.",
+                                drain: "returns 35% damage as health.",
+                                focus: "30% critical hit chance.",
+                              }[h.signature]
+                            : ""}
+                        </p>
+                      </div>
+                    </div>
+                    <label className="relic-equip">
+                      <Gem size={16} /> Equipped relic
+                      <select
+                        disabled={!isOwned}
+                        value={o.relic || ""}
+                        onChange={(e) =>
+                          setSave((s) => equipRelic(s, h.id, e.target.value))
+                        }
+                      >
+                        <option value="">No relic</option>
+                        {RELICS.filter((r) => save.relics[r.id]).map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name} · Rank {save.relics[r.id]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      className="primary-button full"
+                      disabled={
+                        !isOwned ||
+                        save.gold < c.gold ||
+                        save.essence < c.essence ||
+                        o.level >= 200
+                      }
+                      onClick={() => {
+                        setSave((s) => levelUp(s, h.id));
+                        chime();
+                      }}
+                    >
+                      <ArrowUp size={17} />{" "}
+                      {isOwned
+                        ? "Level up · Lv. " + o.level + " → " + (o.level + 1)
+                        : "Find in the Celestial Gate"}
+                      <span className="button-cost">
+                        <Resource small type="gold" value={c.gold} />
+                        <Resource small type="essence" value={c.essence} />
+                      </span>
+                    </button>
+                    <button
+                      className="secondary-button full"
+                      disabled={o.copies < o.stars || o.stars >= 5}
+                      onClick={() => setSave((s) => ascend(s, h.id))}
+                    >
+                      <Star size={16} />{" "}
+                      {o.stars >= 5
+                        ? "Fully ascended"
+                        : `Ascend · ${o.copies}/${o.stars} duplicate ${o.stars === 1 ? "copy" : "copies"}`}
+                    </button>
+                    <small className="quiet">
+                      Copies consumed on ascension. Each star grants +28% base
+                      stats.
+                    </small>
+                  </>
+                );
+              })()
+            ) : modal === "offline" ? (
+              <>
+                <div className="modal-icon treasure">
+                  <Gift size={40} />
+                </div>
+                <span className="eyebrow">YOUR ADVENTURE NEVER SLEEPS</span>
+                <h2>
+                  {offlineReport.seconds > 60
+                    ? "Welcome back, Wanderer."
+                    : "A little treasure for the road."}
+                </h2>
+                <p>Your heroes kept busy. Here's what they gathered.</p>
+                {offlineReport.stages > 0 && (
+                  <div className="offline-progress">
+                    <Trophy size={18} />
+                    {offlineReport.stages} stages cleared while you were away!
+                  </div>
+                )}
+                <div className="loot-cards">
+                  <div>
+                    <Coins />
+                    <strong>{fmt(earned.gold)}</strong>
+                    <span>Gold</span>
+                  </div>
+                  <div>
+                    <Sparkles />
+                    <strong>{fmt(earned.essence)}</strong>
+                    <span>Essence</span>
+                  </div>
+                  <div>
+                    <Gem />
+                    <strong>{earned.gems}</strong>
+                    <span>Moonstones</span>
+                  </div>
+                </div>
+                <p className="quiet">
+                  {Math.floor(earned.seconds / 3600)}h{" "}
+                  {Math.floor((earned.seconds % 3600) / 60)}m accumulated · 12h
+                  maximum
+                </p>
+                <button className="primary-button full" onClick={claim}>
+                  <Gift size={17} /> Claim rewards <ArrowRight size={16} />
+                </button>
+              </>
+            ) : modal === "summon" ? (
+              <>
+                <div className="modal-icon">
+                  <Sparkles size={30} />
+                </div>
+                <span className="eyebrow">THE STARS HAVE ANSWERED</span>
+                <h2>
+                  {revealing
+                    ? "A new bond is forming…"
+                    : "Your next chapter, together."}
+                </h2>
+                <div
+                  className={"summon-results " + (revealing ? "revealing" : "")}
+                >
+                  {summons.map((h, i) => (
+                    <div
+                      className={"reveal-card " + h.rarity.toLowerCase()}
+                      key={i}
+                      style={{ "--delay": i * 0.08 + "s" }}
+                    >
+                      <Portrait h={h} />
+                      <span className="reveal-rarity">{h.rarity}</span>
+                      <strong>{h.name}</strong>
+                      <span>
+                        {h.duplicate ? "+1 duplicate copy" : "New hero!"}
+                      </span>
+                      <Element name={h.element} />
+                    </div>
+                  ))}
+                </div>
+                <p className="quiet">
+                  Duplicates become copies for ascension. New heroes are in your
+                  collection.
+                </p>
+                <button
+                  className="primary-button full"
+                  onClick={() => {
+                    setModal(null);
+                    setPage("heroes");
+                  }}
+                >
+                  Meet your heroes <ArrowRight size={16} />
+                </button>
+              </>
+            ) : modal === "rates" ? (
+              <>
+                <div className="modal-icon">
+                  <Sparkles />
+                </div>
+                <h2>The Celestial Gate</h2>
+                <p>60 heroes, each equally likely within their rarity.</p>
+                <div className="rate-list">
+                  <p>
+                    <span>Rare</span>
+                    <b>72%</b>
+                  </p>
+                  <p>
+                    <span>Epic</span>
+                    <b>24%</b>
+                  </p>
+                  <p>
+                    <span>Legendary</span>
+                    <b>4%</b>
+                  </p>
+                </div>
+                <p>
+                  Your 50th pull without a Legendary is guaranteed Legendary.
+                  Every Legendary resets the counter, including during a
+                  10-pull. The 10-pull discount doesn't change the odds.
+                </p>
+                <p>
+                  Duplicates grant one copy. Ascending to the next star costs
+                  your current star count in copies (1, 2, 3, then 4).
+                </p>
+                <p className="notice">
+                  No real-money purchases. Moonstones are earned in the
+                  campaign, daily supplies, and AFK loot.
+                </p>
+              </>
+            ) : modal === "settings" ? (
+              <>
+                <div className="modal-icon">
+                  <Settings />
+                </div>
+                <h2>Make yourself at home.</h2>
+                <p>Your journey is saved automatically on this device.</p>
+                <div className="settings-actions">
+                  <button
+                    className="secondary-button full"
+                    onClick={() => {
+                      const blob = new Blob(
+                          [JSON.stringify(sr.current, null, 2)],
+                          { type: "application/json" },
+                        ),
+                        url = URL.createObjectURL(blob),
+                        a = document.createElement("a");
+                      a.href = url;
+                      a.download = "everdawn-save.json";
+                      a.click();
+                      URL.revokeObjectURL(url);
+                      notify("Save exported. Keep it somewhere safe.");
+                    }}
+                  >
+                    <Download size={17} /> Export save
+                  </button>
+                  <button
+                    className="secondary-button full"
+                    onClick={() => importRef.current.click()}
+                  >
+                    <Upload size={17} /> Import save
+                  </button>
+                  <input
+                    ref={importRef}
+                    type="file"
+                    accept="application/json,.json"
+                    hidden
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      try {
+                        if (f.size > 100000) throw Error();
+                        const loaded = cleanSave(JSON.parse(await f.text()));
+                        if (
+                          !confirm(
+                            "Replace your current progress with this save?",
+                          )
+                        )
+                          return;
+                        const r = offline(loaded);
+                        setSave(r.save);
+                        setBattle(null);
+                        setRunning(false);
+                        setModal(null);
+                        notify("Save restored. Welcome home.");
+                      } catch {
+                        notify("That file is not a valid Everdawn save.");
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+                  <button
+                    className="secondary-button full"
+                    onClick={() => {
+                      setModal(null);
+                      setHelp(true);
+                    }}
+                  >
+                    <Info size={17} /> Field guide
+                  </button>
+                  <button
+                    className="danger-link"
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Start a new adventure? All progress on this device will be erased. Export a backup first.",
+                        )
+                      ) {
+                        setSave(freshSave());
+                        setBattle(null);
+                        setRunning(false);
+                        setModal(null);
+                        setPage("campaign");
+                        notify("A new dawn begins.");
+                      }
+                    }}
+                  >
+                    <RotateCcw size={14} /> Start a new adventure
+                  </button>
+                </div>
+                <p className="notice">
+                  Local saves don't sync between devices. Clearing site data
+                  removes your save. Offline rewards cap at 12 hours; offline
+                  campaign progress requires auto-advance and a previous
+                  victory.
+                </p>
+                <small className="quiet">
+                  Everdawn · Idle Chronicles · v1.0
+                  <br />
+                  Original heroes. Endless possibilities.
+                </small>
+              </>
+            ) : null}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);
