@@ -28,7 +28,7 @@ export function cleanSave(raw,now=Date.now()) {
   const equipped=new Set();for(const h of HEROES){const o=s.heroes[h.id],rid=raw.heroes[h.id]?.relic;if(o&&s.relics[rid]&&!equipped.has(rid)){o.relic=rid;o.relicLevel=s.relics[rid];equipped.add(rid);}}
   s.squad=[...new Set(Array.isArray(raw.squad)?raw.squad:[])].filter(id=>s.heroes[id]&&heroById(id)).slice(0,5);
   if(!s.squad.length)s.squad=['aurel'];
-  for(const k of ['lastSeen','lastClaim'])s[k]=Math.min(now,num(raw[k],now));
+  for(const k of ['lastSeen','lastClaim'])s[k]=Math.min(now,num(raw[k],now,Number.MAX_SAFE_INTEGER));
   s.lastDaily=typeof raw.lastDaily==='string'?raw.lastDaily:'';
   for(const k of ['autoAdvance','autoUlt','sound'])s[k]=typeof raw[k]==='boolean'?raw[k]:s[k];
   s.speed=[1,2,3].includes(raw.speed)?raw.speed:1;
