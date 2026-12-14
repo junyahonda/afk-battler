@@ -56,20 +56,24 @@ export function useGameHistory(route, restore) {
     }
     if (JSON.stringify(prev) === signature) return;
     previous.current = next;
+    const previousDialog = prev && (prev.modal || prev.help),
+      nextDialog = next.modal || next.help;
     const closedLayer =
       prev &&
-      (prev.modal || prev.help || prev.slot !== null) &&
-      !next.modal &&
-      !next.help &&
-      next.slot === null &&
-      next.page === prev.page;
+      next.page === prev.page &&
+      ((previousDialog && !nextDialog && next.slot === prev.slot) ||
+        (!previousDialog &&
+          !nextDialog &&
+          prev.slot !== null &&
+          next.slot === null));
     if (closedLayer && window.history.state?.depth > 0) {
       window.history.back();
     } else if (
       prev &&
-      (prev.modal || prev.help || prev.slot !== null) &&
-      (next.modal || next.help || next.slot !== null) &&
-      next.page === prev.page
+      previousDialog &&
+      nextDialog &&
+      next.page === prev.page &&
+      next.slot === prev.slot
     ) {
       window.history.replaceState(
         { everdawn: next, depth: window.history.state?.depth || 0 },

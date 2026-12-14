@@ -1,0 +1,138 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const base = {
+  page: "campaign",
+  modal: null,
+  help: false,
+  slot: null,
+  selectedId: null,
+};
+
+// Exercise the real hook against deterministic effect/ref and browser-history
+// primitives, including asynchronous React restoration after a popstate.
+function appHistory() {
+  const refs = [],
+    dependencies = [],
+    effects = [],
+    entries = [null],
+    listeners = {};
+  let cursor = 0,
+    position = 0,
+    restored = null,
+    route = base;
+  const history = {
+    get state() {
+      return entries[position];
+    },
+    get length() {
+      return entries.length;
+    },
+    replaceState(state) {
+      entries[position] = state;
+    },
+    pushState(state) {
+      entries.splice(++position);
+      entries.push(state);
+    },
+    back() {
+      if (position > 0) listeners.popstate({ state: entries[--position] });
+    },
+  };
+  const context = vm.createContext({
+    window: {
+      history,
+      addEventListener(type, fn) {
+        listeners[type] = fn;
+      },
+      removeEventListener(type) {
+        delete listeners[type];
+      },
+    },
+    useRef(initial) {
+      return (refs[cursor++] ??= { current: initial });
+    },
+    useEffect(fn, deps) {
+      const index = cursor++;
+      if (
+        !dependencies[index] ||
+        deps.some((value, i) => value !== dependencies[index][i])
+      )
+        effects.push(fn);
+      dependencies[index] = deps;
+    },
+  });
+  const source = readFileSync(
+    new URL("../src/useGameHistory.js", import.meta.url),
+    "utf8",
+  )
+    .replace(/^import .*;\n/, "")
+    .replace("export function", "function");
+  vm.runInContext(source, context);
+  function render(next) {
+    route = next;
+    cursor = 0;
+    context.useGameHistory(route, (next) => {
+      restored = next;
+    });
+    while (effects.length) effects.shift()();
+    if (restored) {
+      const next = restored;
+      restored = null;
+      render(next);
+    }
+    return { ...route };
+  }
+  render(base);
+  return {
+    history,
+    render: (patch) => render({ ...route, ...patch }),
+    back() {
+      history.back();
+      return render(restored || route);
+    },
+    escape() {
+      listeners.keydown({ key: "Escape" });
+      return render(restored || route);
+    },
+  };
+}
+
+test("Settings to guide replaces only the dialog, and Close returns directly to the game", () => {
+  const app = appHistory();
+  app.render({ modal: "settings" });
+  app.render({ modal: null, help: true });
+  assert.equal(app.history.length, 2);
+  assert.deepEqual(app.render({ help: false }), base);
+  assert.equal(app.history.state.depth, 0);
+  app.render({ modal: "settings" });
+  assert.deepEqual(app.escape(), base);
+});
+
+test("Back and Escape close Settings above a formation picker without cancelling its selection", () => {
+  const app = appHistory();
+  const formation = app.render({ page: "formation" });
+  const picker = app.render({ page: "heroes", slot: 2 });
+  app.render({ modal: "settings" });
+  assert.deepEqual(app.back(), picker);
+  app.render({ modal: "settings" });
+  assert.deepEqual(app.render({ modal: null }), picker);
+  app.render({ modal: "settings" });
+  app.render({ modal: null, help: true });
+  assert.deepEqual(app.escape(), picker);
+  assert.deepEqual(app.escape(), formation);
+});
+
+test("tab history and repeated dialog close/reopen do not leave stale entries", () => {
+  const app = appHistory();
+  const heroes = app.render({ page: "heroes" });
+  app.render({ page: "forge" });
+  assert.deepEqual(app.back(), heroes);
+  for (let i = 0; i < 2; i++) {
+    app.render({ modal: "hero", selectedId: "aurel" });
+    assert.deepEqual(app.render({ modal: null, selectedId: null }), heroes);
+  }
+  assert.deepEqual(app.back(), base);
+});
