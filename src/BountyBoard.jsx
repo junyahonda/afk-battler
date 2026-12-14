@@ -17,6 +17,10 @@ export default function BountyBoard({ save, heroes, update, fighting }) {
   const reserves = heroes.filter(
     (h) => canDispatch(save, h.id) && !fighting.includes(h.id),
   );
+  const act = (event, apply) => {
+    event.currentTarget.closest("article").querySelector("h3").focus();
+    update(apply);
+  };
   return (
     <>
       <span className="eyebrow">REWARDS WHILE YOU REST</span>
@@ -49,7 +53,7 @@ export default function BountyBoard({ save, heroes, update, fighting }) {
             armoryFull = b.gear && save.gear.length >= 200;
           return (
             <article className="bounty-contract" key={b.id}>
-              <h3>
+              <h3 tabIndex={-1}>
                 {b.name} · {b.duration / 3600000}h
               </h3>
               <p>{b.description}</p>
@@ -73,7 +77,7 @@ export default function BountyBoard({ save, heroes, update, fighting }) {
                   <button
                     className="secondary-button full"
                     disabled={seconds > 0 || armoryFull}
-                    onClick={() => update((s) => claimBounty(s, b.id))}
+                    onClick={(e) => act(e, (s) => claimBounty(s, b.id))}
                   >
                     Claim {b.name}
                   </button>
@@ -100,10 +104,10 @@ export default function BountyBoard({ save, heroes, update, fighting }) {
                   <button
                     className="primary-button full"
                     disabled={!selection}
-                    onClick={() => {
+                    onClick={(e) => {
                       const startedAt = Date.now();
                       setNow(startedAt);
-                      update((s) =>
+                      act(e, (s) =>
                         dispatchBounty(s, b.id, selection, startedAt),
                       );
                     }}
