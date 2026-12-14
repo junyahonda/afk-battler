@@ -10,10 +10,14 @@ import {
 import {
   GEAR,
   GEAR_SLOTS,
+  GEAR_TIERS,
+  GEAR_SETS,
   CURRENCIES,
   SHOP,
   gearById,
   gearStats,
+  equippedSets,
+  canCraftGear,
   craftGear,
   equipGear,
   enhanceGear,
@@ -21,8 +25,13 @@ import {
   salvageGear,
   buyOffer,
 } from "./gear.js";
+const bonusText = (bonus) => Object.entries(bonus).map(([stat, amount]) =>
+  `+${Math.round(amount * 100)}% ${stat.toUpperCase()}`,
+).join(", ");
 export function EquipmentPicker({ save, hero, update, disabled = false }) {
+  const sets = equippedSets(save.heroes[hero.id]?.equipment, save.gear);
   return (
+    <>
     <div className="equipment-picker">
       {GEAR_SLOTS.map((slot) => (
         <label key={slot}>
@@ -56,12 +65,22 @@ export function EquipmentPicker({ save, hero, update, disabled = false }) {
         </label>
       ))}
     </div>
+    {sets.length > 0 && (
+      <ul className="gear-set-summary" aria-label="Gear set bonuses">
+        {sets.map(({ name, pieces, two, four }) => (
+          <li key={name}>
+            <strong>{name} · {pieces}/4 equipped</strong>
+            <span>2 pieces: {bonusText(two)} · {pieces >= 2 ? "Active" : "Inactive"}</span>
+            <span>4 pieces: {bonusText(four)} · {pieces >= 4 ? "Active" : "Inactive"}</span>
+          </li>
+        ))}
+      </ul>
+    )}
+    </>
   );
 }
-export default function ShopForge({ save, heroes, update }) {
-  const [tab, setTab] = useState("Forge"),
-    [tier, setTier] = useState("Common"),
-    [heroId, setHeroId] = useState(save.squad[0]),
+export default function ShopForge({ save, heroes, update, tab, tier, navigate }) {
+  const [heroId, setHeroId] = useState(save.squad.find(Boolean)),
     [message, setMessage] = useState("");
   const hero =
     heroes.find((h) => h.id === heroId && save.heroes[h.id]) ||
@@ -80,7 +99,7 @@ export default function ShopForge({ save, heroes, update }) {
             <br />A lot of possibility.
           </h2>
           <p>
-            Four gear slots. Four rarities. One seriously overqualified squad.
+            Four gear slots. Six rarities. Match two or four pieces for set bonuses.
           </p>
         </div>
         <Hammer size={70} strokeWidth={1} />
@@ -101,8 +120,9 @@ export default function ShopForge({ save, heroes, update }) {
           <button
             key={name}
             className={tab === name ? "active" : ""}
+            aria-pressed={tab === name}
             onClick={() => {
-              setTab(name);
+              navigate({ forgeTab: name });
               setMessage("");
             }}
           >
@@ -190,14 +210,15 @@ export default function ShopForge({ save, heroes, update }) {
           </div>
           <div className="section-title">
             <h2>Craft equipment</h2>
-            <span className="quiet">Spend Forge Tokens</span>
+            <span className="quiet">Spend crafting materials</span>
           </div>
           <div className="filter-row">
-            {["Common", "Rare", "Epic", "Legendary"].map((name) => (
+            {GEAR_TIERS.map((name) => (
               <button
                 key={name}
                 className={tier === name ? "active" : ""}
-                onClick={() => setTier(name)}
+                aria-pressed={tier === name}
+                onClick={() => navigate({ forgeTier: name })}
               >
                 {name}
               </button>
@@ -213,17 +234,16 @@ export default function ShopForge({ save, heroes, update }) {
                   {g.slot === "Weapon" ? <Swords /> : <Shield />}
                 </span>
                 <span className="tiny-label">
-                  {g.rarity} · {g.slot}
+                  {g.rarity} · {g.slot} · {GEAR_SETS[g.set].name} set
                 </span>
                 <h3>{g.name}</h3>
                 <p>
                   ATK +{g.atk} · HP +{g.hp}
                 </p>
+                <p>2 pieces: {bonusText(GEAR_SETS[g.set].two)} · 4 pieces: {bonusText(GEAR_SETS[g.set].four)}</p>
                 <button
                   className="secondary-button full"
-                  disabled={
-                    save.forgeTokens < g.cost || save.gear.length >= 200
-                  }
+                  disabled={!canCraftGear(save, g)}
                   onClick={() =>
                     act(
                       (s) => craftGear(s, g.id),
@@ -231,7 +251,9 @@ export default function ShopForge({ save, heroes, update }) {
                     )
                   }
                 >
-                  Craft · {g.cost} Forge Tokens
+                  Craft · {Object.entries(g.materials).map(([key, amount]) =>
+                    `${amount} ${CURRENCIES[key].name}`,
+                  ).join(" + ")}
                 </button>
               </article>
             ))}
@@ -262,7 +284,7 @@ export default function ShopForge({ save, heroes, update }) {
                   key={item.uid}
                 >
                   <span className="tiny-label">
-                    {g.rarity} · {g.slot}
+                    {g.rarity} · {g.slot} · {GEAR_SETS[g.set].name} set
                   </span>
                   <h3>
                     {g.name} <em>+{item.level}</em>

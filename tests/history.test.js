@@ -9,6 +9,8 @@ const base = {
   help: false,
   slot: null,
   selectedId: null,
+  forgeTab: "Forge",
+  forgeTier: "Common",
 };
 
 // Exercise the real hook against deterministic effect/ref and browser-history
@@ -117,6 +119,24 @@ test("fresh-tab Settings synchronously gains a history entry and Back closes it"
   assert.equal(app.history.length, 2);
   assert.deepEqual(app.back(), base);
   assert.equal(app.history.state.depth, 0);
+});
+test("fresh-tab Bounty Board pushes synchronously and Forge selections restore with Back", () => {
+  const app = appHistory();
+  assert.equal(app.history.length, 1);
+  assert.equal(app.navigate({ modal: "bounties" }), true);
+  assert.equal(app.history.length, 2);
+  assert.equal(app.history.state.everdawn.modal, "bounties");
+  app.render({ modal: "bounties" });
+  assert.deepEqual(app.back(), base);
+  const forge = app.render({ page: "forge" });
+  assert.equal(app.navigate({ forgeTier: "Mythic" }), true);
+  assert.equal(app.history.state.everdawn.forgeTier, "Mythic");
+  const mythic = app.render({ forgeTier: "Mythic" });
+  app.render({ forgeTier: "Celestial" });
+  app.render({ forgeTab: "Shop" });
+  assert.equal(app.back().forgeTier, "Celestial");
+  assert.deepEqual(app.back(), mythic);
+  assert.deepEqual(app.back(), forge);
 });
 
 test("Settings to guide replaces only the dialog, and Close returns directly to the game", () => {

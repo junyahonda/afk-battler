@@ -264,10 +264,12 @@ export function CombatEffects({ battle }) {
             [x2, y2] = positions[b.side][b.slot];
           const effect = e.ultimate
             ? combatEffect(a)
-            : ["Mage", "Ranger", "Support"].includes(a.role)
+            : e.technique
+              ? a.fx.technique
+              : a.fx?.basic || (["Mage", "Ranger", "Support"].includes(a.role)
               ? "projectile"
-              : "dash";
-          const path = `M${x1} ${y1 - 8}Q${(x1 + x2) / 2} ${Math.min(y1, y2) - 14 - ((a.portraitSeed || 0) % 7)} ${x2} ${y2 - 8}`;
+              : "dash");
+          const path = `M${x1} ${y1 - 8}Q${(x1 + x2) / 2} ${Math.min(y1, y2) - 14 - (a.fx?.arc ?? ((a.portraitSeed || 0) % 7))} ${x2} ${y2 - 8}`;
           return (
             <g
               key={e.id}
@@ -331,6 +333,17 @@ export function CombatEffects({ battle }) {
                     />
                     <circle className="fx-sigil" r="10" strokeDasharray="2 3" />
                   </>
+                )}
+                {e.crit && a.fx && (
+                  <path
+                    className="fx-sparks"
+                    d={Array.from({ length: a.fx.crit }, (_, i) => {
+                      const angle = i * Math.PI * 2 / a.fx.crit;
+                      const ray = (radius) => `${Math.cos(angle) * radius} ${Math.sin(angle) * radius}`;
+                      return `M${ray(6)}L${ray(11)}`;
+                    }).join("")}
+                    strokeWidth="1.4"
+                  />
                 )}
                 {e.ultimate && (
                   <path

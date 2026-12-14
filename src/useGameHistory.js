@@ -62,6 +62,8 @@ export function useGameHistory(route, restore) {
       help: false,
       slot: null,
       selectedId: null,
+      forgeTab: "Forge",
+      forgeTier: "Common",
     };
     window.history.replaceState({ everdawn: base, depth: 0 }, "");
     previous.current = base;

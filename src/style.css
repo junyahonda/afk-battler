@@ -4288,3 +4288,111 @@ main {
     margin-top: 12px;
   }
 }
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bounty-open {
+  white-space: nowrap;
+}
+.bounty-modal {
+  width: 740px;
+  padding-top: 58px;
+}
+.bounty-modal > p,
+.bounty-contract p,
+.bounty-selector,
+.gear-set-summary {
+  color: #c4d4bf;
+}
+.bounty-wallet {
+  margin: 12px 0;
+}
+.bounty-contracts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+.bounty-contract {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  padding: 14px;
+  border: 1px solid #536954;
+  border-radius: 9px;
+  background: #1d3025;
+}
+.bounty-contract h3,
+.gear-set-summary strong {
+  color: #f0dfb7;
+}
+.bounty-contract .full {
+  margin-top: auto;
+  white-space: normal;
+}
+.bounty-selector {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+.bounty-selector select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #75856b;
+  border-radius: 6px;
+  background: #13251c;
+  color: #f0dfb7;
+}
+.gear-set-summary {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  font-size: 12px;
+}
+.gear-set-summary li {
+  display: grid;
+  gap: 3px;
+  padding: 8px 12px;
+  border: 1px solid #536954;
+  border-radius: 6px;
+  background: #1d3025;
+}
+.tier-mythic {
+  border-color: #e6a698;
+}
+.tier-celestial {
+  border-color: #a6dedc;
+}
+.bounty-contract button:disabled,
+.tier-mythic button:disabled,
+.tier-celestial button:disabled {
+  background: #26352a;
+  color: #bccab5;
+  opacity: 1;
+}
+@media (max-width: 700px) {
+  .page-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .page-actions {
+    display: contents;
+  }
+  .page-actions .how-to {
+    grid-area: 1 / 2;
+  }
+  .bounty-open {
+    grid-area: 2 / 1;
+    justify-self: start;
+    margin-top: 5px;
+  }
+  .bounty-contracts {
+    grid-template-columns: 1fr;
+  }
+}
