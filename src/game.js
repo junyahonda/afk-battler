@@ -4,7 +4,14 @@ import { WAVE3_HEROES, WAVE3_CHAPTERS } from "./wave3.js";
 import { GEAR_SLOTS, gearById, starterGear, gearStats, equippedSets } from "./gear.js";
 import { cleanBounties } from "./bounties.js";
 export { ENEMIES, RELICS };
-export const SAVE_KEY = "everdawn-save-v1";
+const LEGACY_SAVE_KEY = "everdawn-save-v1";
+export const SAVE_KEY = "everdawn-save-v3";
+export function loadSave(storage, now = Date.now()) {
+  return cleanSave(
+    JSON.parse(storage.getItem(SAVE_KEY) ?? storage.getItem(LEGACY_SAVE_KEY)),
+    now,
+  );
+}
 export const ELEMENTS = {
   Grove: "#78c991",
   Flame: "#ef956f",

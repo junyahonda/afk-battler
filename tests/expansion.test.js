@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   freshSave,
+  loadSave,
+  SAVE_KEY,
   cleanSave,
   HEROES,
   UNIVERSES,
@@ -347,6 +349,18 @@ test("v2 migration preserves armory and progress, and v3 rejects invalid bounty 
   } };
   hostile.squad = ["aurel"];
   assert.deepEqual(cleanSave(hostile, 1000).bounties, {});
+});
+test("a legacy tab cannot replace an existing v3 save on reload", () => {
+  const storage = new Map([["everdawn-save-v1", JSON.stringify({
+    ...freshSave(1000), version: 2, gold: 123,
+  })]]);
+  const facade = { getItem: (key) => storage.get(key) ?? null };
+  const migrated = loadSave(facade, 1000);
+  assert.equal(migrated.gold, 123);
+  storage.set(SAVE_KEY, JSON.stringify({ ...migrated, bountySeals: 7 }));
+  storage.set("everdawn-save-v1", JSON.stringify({ ...migrated, version: 2, gold: 1 }));
+  assert.equal(loadSave(facade, 1000).gold, 123);
+  assert.equal(loadSave(facade, 1000).bountySeals, 7);
 });
 test("bounties reserve a hero, persist offline, and pay currency and gear only once", () => {
   const s = freshSave(1000), bounty = BOUNTIES[2];

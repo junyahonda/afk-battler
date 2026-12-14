@@ -43,6 +43,7 @@ import {
 } from "lucide-react";
 import {
   SAVE_KEY,
+  loadSave,
   HEROES,
   UNIVERSES,
   ENEMIES,
@@ -395,7 +396,7 @@ function App() {
   if (!boot.current) {
     let s;
     try {
-      s = cleanSave(JSON.parse(localStorage.getItem(SAVE_KEY)));
+      s = loadSave(localStorage);
     } catch {
       s = freshSave();
     }

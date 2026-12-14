@@ -37,9 +37,9 @@ The app uses React, Vite, Lucide icons, original generated portrait/environment 
 
 ## Saves and offline behavior
 
-Progress is automatically stored under `everdawn-save-v1` in `localStorage`. Export/import a validated JSON backup from Settings to move devices. Clearing browser site data deletes the local save. If storage cannot be written, a warning asks the player to export.
+Progress is automatically stored under `everdawn-save-v3` in `localStorage`. The game reads the legacy key only if no new save exists, so tabs running an older release cannot overwrite migrated progress. Export/import a validated JSON backup from Settings to move devices. Clearing browser site data deletes the local save. If storage cannot be written, a warning asks the player to export.
 
-Save schema v3 keeps the same storage key and automatically migrates v1 and v2 saves without losing heroes, ascensions, levels, formation, relics, currencies, timestamps, settings, or existing gear. Bounty balances and contracts start empty. The migration is idempotent; spent supplies and salvaged gear stay spent. Imports validate gear slots, instance identifiers, exclusive ownership, enhancement caps, and bounty assignments. V3 exports need this version of the game or newer.
+Save schema v3 automatically migrates v1 and v2 saves without losing heroes, ascensions, levels, formation, relics, currencies, timestamps, settings, or existing gear. Bounty balances and contracts start empty. The migration is idempotent; spent supplies and salvaged gear stay spent. Imports validate gear slots, instance identifiers, exclusive ownership, enhancement caps, and bounty assignments. V3 exports need this version of the game or newer.
 
 Loot accrual uses a separately persisted claim timestamp so it cannot be collected twice. Offline campaign progression uses the last-seen timestamp and conservative power thresholds. Returning players see a welcome banner and tap to open their rewards; dialogs only open after interaction so Android Chrome can dismiss them with Back. Time is device-local; this single-player game does not attempt server-side clock-tamper prevention.
 
