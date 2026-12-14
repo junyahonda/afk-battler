@@ -27,7 +27,8 @@ self.addEventListener("fetch", (event) => {
   const request = event.request,
     url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  const navigation = request.mode === "navigate";
+  const navigation =
+    request.mode === "navigate" && ["/", "/index.html"].includes(url.pathname);
   const asset =
     /^\/(assets|art)\//.test(url.pathname) ||
     ["/icon.svg", "/manifest.webmanifest"].includes(url.pathname);
@@ -39,13 +40,17 @@ self.addEventListener("fetch", (event) => {
       if (!navigation && cached) return cached;
       try {
         const response = await fetch(request);
-        if (response.ok) {
+        if (
+          response.ok &&
+          (!navigation ||
+            response.headers.get("content-type")?.includes("text/html"))
+        ) {
           await cache.put(
             navigation ? "/index.html" : request,
             response.clone(),
           );
-          return response;
         }
+        if (response.ok) return response;
         return cached || response;
       } catch {
         return cached || Response.error();

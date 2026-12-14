@@ -128,3 +128,13 @@ test("viewed artwork is cached and remains available without another network req
   assert.equal(await (await w.request("/art/hero-0.webp")).text(), "network");
   assert.equal(w.fetches, 1);
 });
+test("opening artwork in its own tab cannot replace the offline HTML shell", async () => {
+  const w = worker();
+  w.entries.set(
+    "/index.html",
+    new Response("saved shell", { headers: { "content-type": "text/html" } }),
+  );
+  await w.request("/art/hero-0.webp", "navigate");
+  w.offline();
+  assert.equal(await (await w.request("/", "navigate")).text(), "saved shell");
+});
