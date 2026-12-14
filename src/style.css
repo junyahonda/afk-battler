@@ -1,4 +1,483 @@
 @import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap");
+/* Multiverse workshop: bounded grids, touch-sized controls, no off-screen menus. */
+.shop-forge {
+  min-width: 0;
+}
+.forge-banner {
+  padding: 27px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid #a98c4a66;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 95% 30%, #be824c2b, transparent 65%),
+    linear-gradient(125deg, #26392f, #182921);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.forge-banner h2 {
+  font-family: var(--serif, Georgia, serif);
+  font-size: clamp(26px, 4vw, 39px);
+  line-height: 1.12;
+  color: #ead6ac;
+  margin: 12px 0;
+}
+.forge-banner p {
+  color: #adbbab;
+  max-width: 340px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.forge-banner > svg {
+  flex-shrink: 0;
+  color: #d4ad68;
+  transform: rotate(-18deg);
+  filter: drop-shadow(0 5px 20px #daa75544);
+}
+.currency-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 24px;
+}
+.currency-grid > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 9px;
+  background: #ffffff04;
+  border: 1px solid #81917526;
+  border-radius: 9px;
+  min-width: 0;
+}
+.currency-symbol {
+  font-size: 21px;
+  color: #d9bb7b;
+  width: 23px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.currency-grid strong {
+  color: #e6d8b8;
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.currency-grid small {
+  display: block;
+  font-size: 10px;
+  color: #9eaf9a;
+  margin-top: 4px;
+}
+.gear-grid,
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 28px;
+}
+.gear-card,
+.shop-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid #73846944;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ffffff05, #ffffff01);
+  padding: 17px;
+}
+.gear-card h3,
+.shop-card h3 {
+  font-family: Georgia, serif;
+  color: #e1d3ae;
+  font-size: 18px;
+  line-height: 1.35;
+  margin: 0;
+}
+.gear-card h3 em {
+  color: #e9c778;
+  font-style: normal;
+}
+.gear-card p,
+.shop-card p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #9fb29b;
+  margin: 0 0 3px;
+}
+.gear-card .full,
+.shop-card .full {
+  font-size: 11px;
+  padding: 11px 8px;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.shop-card p {
+  flex: 1;
+}
+.gear-card .tiny-label {
+  font-size: 9px;
+}
+.tier-rare {
+  border-color: #79b5c35c;
+}
+.tier-epic {
+  border-color: #b49be46b;
+}
+.tier-legendary {
+  border-color: #d4ad6877;
+  background: linear-gradient(140deg, #d4ad6810, transparent);
+}
+.gear-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: #d4ad6810;
+  color: #d6bb7f;
+  border: 1px solid #d4ad6829;
+  border-radius: 9px;
+}
+.gear-card-actions {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  gap: 7px;
+}
+.gear-card-actions .secondary-button {
+  flex: 1;
+  min-width: 0;
+  font-size: 10px;
+  white-space: normal;
+  padding: 9px 5px;
+}
+.gear-card-actions .icon-btn {
+  width: 40px;
+  flex-shrink: 0;
+  border: 1px solid #b16f5b55;
+  border-radius: 6px;
+  color: #d9a995;
+}
+.equipped-label {
+  color: #a9d5a8;
+  font-size: 10px;
+}
+.equipment-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 12px 0;
+}
+.equipment-picker label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 7px;
+}
+.equipment-picker label > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #d0c5a8;
+  font-size: 11px;
+}
+.equipment-picker select,
+.forge-hero-label select,
+.universe-filter select,
+.scroll-summons select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 9px 28px 9px 9px;
+  background: #192c25;
+  color: #ddceb0;
+  border: 1px solid #71806866;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+.equipment-heading {
+  margin-top: 20px;
+  font-size: 16px;
+  color: #ddceb0;
+}
+.forge-loadout {
+  padding: 17px;
+  border: 1px solid #77916c44;
+  border-radius: 10px;
+  background: #ffffff03;
+  margin-bottom: 26px;
+}
+.forge-hero-label {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: #d5c6a4;
+  font-size: 12px;
+}
+.forge-hero-label select {
+  flex: 1;
+}
+.universe-filter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  margin: 16px 0 22px;
+  color: #d2c39f;
+  font-size: 12px;
+}
+.universe-filter small {
+  grid-column: 1 / -1;
+  font-size: 10px;
+  color: #8ea388;
+}
+.basic-attack {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: #b6c6ad;
+  margin: 14px 0;
+}
+.basic-attack span {
+  color: #c2aedb;
+  margin-left: auto;
+}
+.scroll-summons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  border-bottom: 1px solid #78906844;
+  padding-bottom: 22px;
+  margin-bottom: 22px;
+}
+.scroll-summons > div {
+  flex-basis: 100%;
+}
+.scroll-summons h3 {
+  color: #deceab;
+  font-size: 15px;
+  margin: 10px 0;
+}
+.scroll-summons p {
+  color: #95aa8e;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.scroll-summons label {
+  flex: 1 1 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: #b4c1a9;
+  min-width: 0;
+}
+.scroll-summons button {
+  min-height: 44px;
+  padding: 11px;
+  font-size: 11px;
+}
+.currency-guide {
+  border-top: 1px solid #79926744;
+  padding-top: 20px;
+}
+.currency-guide h3 {
+  color: #d5c9ac;
+}
+.currency-guide p {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11px;
+  line-height: 1.6;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #79926722;
+}
+.currency-guide b {
+  color: #d4c7a7;
+  flex: 0 0 100px;
+}
+.currency-guide span {
+  color: #95aa8e;
+  text-align: right;
+}
+.shop-forge .filter-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+.shop-forge .filter-row button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+.vector-portrait {
+  object-fit: cover;
+}
+.hero-card-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.combat-effects {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 8;
+  overflow: visible;
+  pointer-events: none;
+}
+.combat-fx {
+  filter: drop-shadow(0 0 1.2px currentColor);
+  animation: fx-fade 0.65s ease-out both;
+}
+.fx-trail {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  animation: fx-travel 0.4s ease-out forwards;
+}
+.fx-beam .fx-trail {
+  stroke-width: 1.5;
+}
+.fx-wave .fx-trail {
+  stroke-width: 2.5;
+  opacity: 0.6;
+}
+.fx-dash .fx-trail {
+  stroke-width: 1.2;
+  stroke-dasharray: 8 3;
+}
+.fx-impact {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-impact 0.6s ease-out both;
+}
+.fx-sigil {
+  transform-origin: 0 0;
+  animation: fx-spin 0.65s ease-out both;
+}
+.fx-sparks {
+  animation: fx-impact 0.65s ease-out both;
+}
+.fighter.hit .fighter-art {
+  filter: brightness(2.1) drop-shadow(0 0 9px #ffcaa0);
+}
+@keyframes fx-travel {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fx-fade {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fx-impact {
+  0%,
+  25% {
+    transform: scale(0.15);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@keyframes fx-spin {
+  from {
+    transform: rotate(-40deg) scale(0.5);
+  }
+  to {
+    transform: rotate(40deg) scale(1.15);
+  }
+}
+@media (max-width: 700px) {
+  .currency-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gear-card,
+  .shop-card {
+    padding: 13px;
+  }
+  .forge-banner {
+    padding: 20px;
+  }
+  .forge-banner > svg {
+    width: 45px;
+  }
+  .gear-card h3,
+  .shop-card h3 {
+    font-size: 16px;
+  }
+  .shop-forge .section-title {
+    flex-wrap: wrap;
+  }
+  .gear-card-actions {
+    flex-wrap: wrap;
+  }
+  .gear-card-actions .secondary-button {
+    min-width: 90px;
+  }
+}
+@media (max-width: 420px) {
+  .gear-grid,
+  .shop-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .equipment-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mobile-nav button {
+    min-width: 0 !important;
+    flex: 1;
+  }
+  .scroll-summons > .primary-button {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .combat-fx,
+  .fx-trail,
+  .fx-impact,
+  .fx-sigil,
+  .fx-sparks {
+    animation: none !important;
+  }
+  .combat-fx {
+    opacity: 0.65;
+  }
+  .fx-trail {
+    stroke-dashoffset: 0;
+  }
+  .combat-fx animateMotion {
+    display: none;
+  }
+}
 :root {
   --bg: #0e1816;
   --surface: #14221e;

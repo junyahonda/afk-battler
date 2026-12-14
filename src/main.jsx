@@ -39,10 +39,12 @@ import {
   Compass,
   ArrowRight,
   Target,
+  Hammer,
 } from "lucide-react";
 import {
   SAVE_KEY,
   HEROES,
+  UNIVERSES,
   ENEMIES,
   RELICS,
   ELEMENTS,
@@ -72,6 +74,8 @@ import {
   enemyPower,
 } from "./game.js";
 import "./style.css";
+import ShopForge, { EquipmentPicker } from "./ShopForge.jsx";
+import { VectorPortrait, HeroAccents, CombatEffects } from "./visuals.jsx";
 
 const ICONS = { Grove: Leaf, Flame, Tide: Droplets, Void: Moon, Light: Sun };
 function Element({ name, size = 14 }) {
@@ -79,12 +83,16 @@ function Element({ name, size = 14 }) {
   return <I size={size} style={{ color: ELEMENTS[name] }} />;
 }
 function Portrait({ h, className = "" }) {
+  if (h.portraitSeed !== undefined)
+    return <VectorPortrait h={h} className={className} />;
   return (
     <img
       className={"portrait " + className}
       src={"/art/hero-" + h.art + ".webp"}
       alt={h.name}
       draggable="false"
+      loading="lazy"
+      decoding="async"
     />
   );
 }
@@ -227,6 +235,7 @@ function FighterArt({ u }) {
             <path d="M28 57q20 15 43-1l-5 13-39 4" fill="#b55c50" />
           </>
         )}
+        <HeroAccents u={u} />
         {u.weapon === "ball" && (
           <circle
             cx="77"
@@ -336,6 +345,8 @@ function App() {
     [revealing, setRevealing] = useState(false),
     [toast, setToast] = useState(""),
     [filter, setFilter] = useState("All"),
+    [universe, setUniverse] = useState("All"),
+    [summonUniverse, setSummonUniverse] = useState("Nintendo"),
     [heroQuery, setHeroQuery] = useState(""),
     [slot, setSlot] = useState(null),
     [offlineReport, setOfflineReport] = useState(boot.current),
@@ -487,10 +498,12 @@ function App() {
     setRunning(true);
     setPage("campaign");
   }
-  function pull(count) {
-    const r = summon(sr.current, count);
+  function pull(count, payment = "gems") {
+    const r = summon(sr.current, count, Math.random, payment, summonUniverse);
     if (!r) {
-      notify("Not enough Moonstones. Earn more in campaign or AFK loot.");
+      notify(
+        "Not enough currency. Earn supplies in campaign, daily rewards, or the Shop.",
+      );
       return;
     }
     setSave(r.save);
@@ -505,7 +518,7 @@ function App() {
     setSave((s) => claimLoot(s));
     setModal(null);
     notify(
-      `Collected ${fmt(l.gold)} gold, ${fmt(l.essence)} essence, and ${l.gems} Moonstones.`,
+      `Collected ${fmt(l.gold)} gold, ${fmt(l.essence)} essence, ${l.gems} Moonstones, and ${l.forgeTokens} Forge Tokens.`,
     );
     chime();
   }
@@ -537,6 +550,7 @@ function App() {
     ["heroes", Users, "Heroes"],
     ["summon", Sparkles, "Summon"],
     ["formation", Map, "Formation"],
+    ["forge", Hammer, "Shop / Forge"],
     ["afk", Backpack, "AFK rewards"],
   ];
   const changePage = (p) => {
@@ -568,7 +582,9 @@ function App() {
       </div>
       <div className="hero-card-label">
         <strong>{h.name}</strong>
-        <span>{h.role}</span>
+        <span>
+          {h.role} · {h.universe}
+        </span>
         <Stars n={save.heroes[h.id]?.stars || 1} />
       </div>
       {!locked && save.squad.includes(h.id) && (
@@ -689,7 +705,9 @@ function App() {
                       ? "A little fate. A little stardust."
                       : page === "formation"
                         ? "Find your fighting spirit."
-                        : "The world keeps turning."}
+                        : page === "forge"
+                          ? "Make your own legendary."
+                          : "The world keeps turning."}
               </h1>
               <p>
                 {page === "campaign"
@@ -700,7 +718,9 @@ function App() {
                       ? "Beyond the veil, a new companion awaits."
                       : page === "formation"
                         ? "Five heroes. Endless possibilities. Make every position count."
-                        : "Even when you rest, your heroes are out making history."}
+                        : page === "forge"
+                          ? "Earn it in battle. Make it legendary at the workbench."
+                          : "Even when you rest, your heroes are out making history."}
               </p>
             </div>
             <button
@@ -801,6 +821,7 @@ function App() {
                       </div>
                     )}
                     <div className="battlefield">
+                      <CombatEffects battle={activeBattle} />
                       {activeBattle.units.map((u) => {
                         const positions =
                           u.side === "ally"
@@ -851,7 +872,7 @@ function App() {
                             <FighterArt u={u} />
                             <span className="unit-name">{u.name}</span>
                             {activeBattle.events
-                              .filter((e) => e.unit === u.id)
+                              .filter((e) => e.unit === u.id && e.type !== "fx")
                               .map((e) => (
                                 <span
                                   key={e.id}
@@ -897,11 +918,21 @@ function App() {
                             />
                           </div>
                         )}
+                        {battle.result === "victory" && (
+                          <span className="relic-drop">
+                            <Hammer size={12} /> +
+                            {rewards(battle.stage).forgeTokens} Forge Tokens · +
+                            {rewards(battle.stage).emblems} Emblems
+                            {battle.stage % 10 === 0
+                              ? " · +10 Arena Tokens · +2 Scrolls"
+                              : ""}
+                          </span>
+                        )}
                         {battle.result === "victory" &&
                           battle.stage % 3 === 0 && (
                             <span className="relic-drop">
-                              <Gem size={12} /> Relic discovered · or +40
-                              Stardust if owned
+                              <Gem size={12} /> Relic discovered · or +40 Relic
+                              Dust if owned
                             </span>
                           )}
                       </div>
@@ -1036,17 +1067,17 @@ function App() {
                   </div>
                   <div className="collection-summary">
                     <span>
-                      <Users size={16} /> 60 heroes
+                      <Users size={16} /> {HEROES.length} heroes
                     </span>
                     <span>
-                      <Target size={16} /> 24 enemies
+                      <Target size={16} /> {ENEMIES.length} enemies
                     </span>
                     <span>
                       <Gem size={16} /> {Object.keys(save.relics).length}/12
                       relics
                     </span>
                     <span className="dust-wallet">
-                      <Sparkles size={15} /> {fmt(save.dust)} Stardust
+                      <Sparkles size={15} /> {fmt(save.dust)} Relic Dust
                     </span>
                   </div>
                   <input
@@ -1076,11 +1107,34 @@ function App() {
                       </button>
                     ))}
                   </div>
+                  {!["Relics", "Enemies"].includes(filter) && (
+                    <label className="universe-filter">
+                      Universe
+                      <select
+                        aria-label="Filter by universe"
+                        value={universe}
+                        onChange={(e) => setUniverse(e.target.value)}
+                      >
+                        <option value="All">
+                          All universes · {HEROES.length} heroes
+                        </option>
+                        {UNIVERSES.map((u) => (
+                          <option key={u} value={u}>
+                            {u} ·{" "}
+                            {HEROES.filter((h) => h.universe === u).length}
+                          </option>
+                        ))}
+                      </select>
+                      <small>
+                        Original parody characters, one very crowded Rift.
+                      </small>
+                    </label>
+                  )}
                   {filter === "Relics" ? (
                     <>
                       <p className="notice">
                         Discover a relic every 3 campaign stages. Duplicate
-                        relics become 40 Stardust. Equip relics in a hero's
+                        relics become 40 Relic Dust. Equip relics in a hero's
                         detail panel, then forge them here.
                       </p>
                       <div className="relic-grid">
@@ -1144,7 +1198,7 @@ function App() {
                                   : rank
                                     ? "Forge · " +
                                       rank * 25 +
-                                      " Stardust · " +
+                                      " Relic Dust · " +
                                       rank * 300 +
                                       " gold"
                                     : "Unlock in campaign"}
@@ -1157,8 +1211,8 @@ function App() {
                   ) : filter === "Enemies" ? (
                     <>
                       <p className="notice">
-                        Meet the Rift's troublemakers. Four region bosses appear
-                        every tenth stage.
+                        Meet the Rift's troublemakers. Eight region bosses
+                        appear every tenth stage.
                       </p>
                       <div className="enemy-grid">
                         {ENEMIES.filter((h) =>
@@ -1174,7 +1228,7 @@ function App() {
                             </div>
                             <div>
                               <span className="tiny-label">
-                                {i >= 20
+                                {h.boss
                                   ? "REGION BOSS"
                                   : h.element + " · " + h.role}
                               </span>
@@ -1193,6 +1247,7 @@ function App() {
                       {HEROES.filter(
                         (h) =>
                           (filter === "All" || h.role === filter) &&
+                          (universe === "All" || h.universe === universe) &&
                           (
                             h.name +
                             " " +
@@ -1201,6 +1256,8 @@ function App() {
                             h.element +
                             " " +
                             h.role +
+                            " " +
+                            h.universe +
                             " " +
                             (h.lore || "")
                           )
@@ -1240,6 +1297,52 @@ function App() {
                     </span>
                   </div>
                   <div className="summon-panel">
+                    <div className="scroll-summons">
+                      <div>
+                        <span className="tiny-label">RIFT PASSPORT</span>
+                        <h3>
+                          {save.scrolls} Summon Scrolls · {save.emblems} Faction
+                          Emblems
+                        </h3>
+                        <p>
+                          Same rates and shared Legendary pity. Emblems choose
+                          your universe.
+                        </p>
+                      </div>
+                      <button
+                        className="secondary-button"
+                        disabled={save.scrolls < 1}
+                        onClick={() => pull(1, "scrolls")}
+                      >
+                        Use 1 Scroll
+                      </button>
+                      <button
+                        className="secondary-button"
+                        disabled={save.scrolls < 10}
+                        onClick={() => pull(10, "scrolls")}
+                      >
+                        Use 10 Scrolls
+                      </button>
+                      <label>
+                        Universe
+                        <select
+                          aria-label="Summon universe"
+                          value={summonUniverse}
+                          onChange={(e) => setSummonUniverse(e.target.value)}
+                        >
+                          {UNIVERSES.map((u) => (
+                            <option key={u}>{u}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        className="primary-button"
+                        disabled={save.emblems < 20}
+                        onClick={() => pull(1, "emblems")}
+                      >
+                        Faction summon · 20 Emblems
+                      </button>
+                    </div>
                     <div className="pity-info">
                       <span>
                         <Shield size={16} /> Your wish is never wasted.
@@ -1310,6 +1413,9 @@ function App() {
                     ))}
                   </div>
                 </>
+              )}
+              {page === "forge" && (
+                <ShopForge save={save} heroes={HEROES} update={setSave} />
               )}
               {page === "formation" && (
                 <>
@@ -1467,6 +1573,10 @@ function App() {
                   </div>
                   <div className="afk-details">
                     <span>
+                      <Hammer size={15} /> {earned.forgeTokens} Forge Tokens · 2
+                      / hour
+                    </span>
+                    <span>
                       <Coins size={15} />
                       {fmt((0.35 + save.cleared * 0.045) * 3600)} gold / hour
                     </span>
@@ -1491,7 +1601,7 @@ function App() {
                   <h3>A little boost</h3>
                   <span>DAILY</span>
                 </div>
-                <p>A gift for the road ahead.</p>
+                <p>Plus 2 Scrolls, 5 Emblems, and 10 Forge Tokens.</p>
                 <div className="daily-loot">
                   <Resource small type="gems" value={400} />
                   <Resource small type="gold" value={1000} />
@@ -1598,7 +1708,9 @@ function App() {
             onClick={() => changePage(id)}
           >
             <I size={20} />
-            <span>{id === "afk" ? "AFK loot" : label}</span>
+            <span>
+              {id === "afk" ? "AFK loot" : id === "forge" ? "Forge" : label}
+            </span>
           </button>
         ))}
       </nav>
@@ -1700,7 +1812,7 @@ function App() {
                 const h = selected,
                   isOwned = !!save.heroes[h.id],
                   o = save.heroes[h.id] || { level: 1, stars: 1, copies: 0 },
-                  st = stats(h, o),
+                  st = stats(h, o, save.gear),
                   c = levelCost(o);
                 return (
                   <>
@@ -1714,7 +1826,9 @@ function App() {
                     </div>
                     <div className="detail-heading">
                       <div>
-                        <span className="eyebrow">{h.title}</span>
+                        <span className="eyebrow">
+                          {h.universe} · {h.title}
+                        </span>
                         <h2>{h.name}</h2>
                       </div>
                       <Stars n={o.stars} />
@@ -1732,6 +1846,10 @@ function App() {
                       </span>
                     </div>
                     {h.lore && <p className="hero-lore">{h.lore}</p>}
+                    <p className="basic-attack">
+                      <Swords size={14} /> Basic · {h.basic}{" "}
+                      <span>Ultimate · {h.effect}</span>
+                    </p>
                     <div className="skill-desc">
                       <Zap size={20} />
                       <div>
@@ -1769,6 +1887,22 @@ function App() {
                         ))}
                       </select>
                     </label>
+                    <h3 className="equipment-heading">Hero equipment</h3>
+                    <EquipmentPicker
+                      save={save}
+                      hero={h}
+                      update={setSave}
+                      disabled={!isOwned}
+                    />
+                    <button
+                      className="text-button"
+                      onClick={() => {
+                        setModal(null);
+                        changePage("forge");
+                      }}
+                    >
+                      Visit Shop / Forge to craft and enhance →
+                    </button>
                     <button
                       className="primary-button full"
                       disabled={
@@ -1844,6 +1978,7 @@ function App() {
                   </div>
                 </div>
                 <p className="quiet">
+                  +{earned.forgeTokens} Forge Tokens ·{" "}
                   {Math.floor(earned.seconds / 3600)}h{" "}
                   {Math.floor((earned.seconds % 3600) / 60)}m accumulated · 12h
                   maximum
@@ -1902,7 +2037,11 @@ function App() {
                   <Sparkles />
                 </div>
                 <h2>The Celestial Gate</h2>
-                <p>60 heroes, each equally likely within their rarity.</p>
+                <p>
+                  {HEROES.length} heroes, each equally likely within their
+                  rarity. Faction Emblems restrict the pool to your chosen
+                  universe with the same rates and pity.
+                </p>
                 <div className="rate-list">
                   <p>
                     <span>Rare</span>
