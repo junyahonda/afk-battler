@@ -56,6 +56,7 @@ import {
   sameProgress,
   stats,
   squadPower,
+  setFormationSlot,
   synergy,
   levelCost,
   levelUp,
@@ -620,15 +621,7 @@ function App() {
   function chooseHero(h) {
     if (slot !== null) {
       if (isDispatched(sr.current, h.id)) return;
-      setSave((s) => {
-        if (isDispatched(s, h.id)) return s;
-        const squad = [...s.squad];
-        const existing = squad.indexOf(h.id);
-        if (existing >= 0)
-          [squad[slot], squad[existing]] = [squad[existing], squad[slot]];
-        else squad[slot] = h.id;
-        return { ...s, squad: squad.filter(Boolean) };
-      });
+      setSave((s) => setFormationSlot(s, slot, h.id));
       go({ slot: null });
       notify(h.name + " joined the formation.");
       return;
@@ -636,6 +629,7 @@ function App() {
     go({ modal: "hero", selectedId: h.id });
   }
   const stage = stageInfo(save.stage),
+    squadCount = save.squad.filter(Boolean).length,
     campaignComplete = save.stage > CAMPAIGN_STAGES,
     power = squadPower(save),
     owned = HEROES.filter((h) => save.heroes[h.id]),
@@ -1140,14 +1134,14 @@ function App() {
                   </div>
                   <div className="section-title">
                     <h2>
-                      Your squad <span>{save.squad.length}/5</span>
+                      Your squad <span>{squadCount}/5</span>
                     </h2>
                     <button onClick={() => changePage("formation")}>
                       Edit formation <ArrowRight size={14} />
                     </button>
                   </div>
                   <div className="squad-strip">
-                    {save.squad.map((id) => {
+                    {save.squad.filter(Boolean).map((id) => {
                       const h = heroById(id),
                         u = activeBattle.units.find((u) => u.id === id),
                         ready = u?.energy >= 100;
@@ -1647,9 +1641,9 @@ function App() {
                       battle.
                     </p>
                   )}
-                  {slot !== null && save.squad[slot] && save.squad.length > 1 && (
+                  {slot !== null && save.squad[slot] && squadCount > 1 && (
                     <button className="secondary-button" onClick={() => {
-                      setSave((s) => s.squad.length > 1 ? { ...s, squad: s.squad.filter((_, i) => i !== slot) } : s);
+                      setSave((s) => setFormationSlot(s, slot));
                       go({ slot: null });
                     }}>
                       Move {heroById(save.squad[slot]).name} to reserves

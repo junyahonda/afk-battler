@@ -2,7 +2,7 @@ import { EXPANSION, ENEMIES, RELICS } from "./roster.js";
 import { MULTIVERSE, CHAPTERS, combatEffect } from "./multiverse.js";
 import { WAVE3_HEROES, WAVE3_CHAPTERS } from "./wave3.js";
 import { GEAR_SLOTS, gearById, starterGear, gearStats, equippedSets } from "./gear.js";
-import { cleanBounties } from "./bounties.js";
+import { cleanBounties, isDispatched } from "./bounties.js";
 export { ENEMIES, RELICS };
 const LEGACY_SAVE_KEY = "everdawn-save-v1";
 export const SAVE_KEY = "everdawn-save-v3";
@@ -334,9 +334,13 @@ export function cleanSave(raw, now = Date.now()) {
       }
     }
   }
-  s.squad = [...new Set(Array.isArray(raw.squad) ? raw.squad : [])]
-    .filter((id) => s.heroes[id] && heroById(id))
-    .slice(0, 5);
+  const assigned = new Set();
+  s.squad = (Array.isArray(raw.squad) ? raw.squad.slice(0, 5) : []).map((id) => {
+    if (!s.heroes[id] || !heroById(id) || assigned.has(id)) return null;
+    assigned.add(id);
+    return id;
+  });
+  s.squad.length = s.squad.findLastIndex(Boolean) + 1;
   if (!s.squad.length) s.squad = ["aurel"];
   s.bounties = cleanBounties(raw.bounties, s, now);
   for (const k of ["lastSeen", "lastClaim"])
@@ -406,9 +410,24 @@ export function forgeRelic(s, rid) {
     heroes,
   };
 }
+export function setFormationSlot(s, slot, id = null) {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= 5) return s;
+  if (id && (!Object.hasOwn(s.heroes, id) || isDispatched(s, id))) return s;
+  const squad = Array.from(
+    { length: Math.max(s.squad.length, slot + 1) },
+    (_, i) => s.squad[i] ?? null,
+  );
+  if (squad[slot] === id) return s;
+  const previous = id ? squad.indexOf(id) : -1;
+  if (previous !== -1) squad[previous] = squad[slot];
+  squad[slot] = id;
+  squad.length = squad.findLastIndex(Boolean) + 1;
+  return squad.length ? { ...s, squad } : s;
+}
 export function squadPower(s) {
   return Math.round(
     s.squad.reduce((v, id) => {
+      if (!id) return v;
       const st = stats(heroById(id), s.heroes[id], s.gear);
       return v + st.hp * 0.12 + st.atk * 2.5;
     }, 0),
@@ -417,6 +436,7 @@ export function squadPower(s) {
 export function synergy(s) {
   const counts = {};
   s.squad.forEach((id) => {
+    if (!id) return;
     const e = heroById(id).element;
     counts[e] = (counts[e] || 0) + 1;
   });
@@ -646,6 +666,7 @@ export function makeBattle(s) {
   if (!s.squad.length || s.stage > CAMPAIGN_STAGES) return null;
   const bonus = synergy(s).some(([, n]) => n >= 3) ? 1.15 : 1;
   const allies = s.squad.map((id, i) => {
+    if (!id) return null;
     const h = heroById(id),
       st = stats(h, s.heroes[id], s.gear);
     return {
@@ -660,7 +681,7 @@ export function makeBattle(s) {
       cooldown: 0.5 + i * 0.15,
       pose: "idle",
     };
-  });
+  }).filter(Boolean);
   const boss = s.stage % 10 === 0,
     mult = 0.72 * stageScale(s.stage),
     chapter = Math.floor((s.stage - 1) / 10) + 1,

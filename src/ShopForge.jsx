@@ -80,7 +80,7 @@ export function EquipmentPicker({ save, hero, update, disabled = false }) {
   );
 }
 export default function ShopForge({ save, heroes, update, tab, tier, navigate }) {
-  const [heroId, setHeroId] = useState(save.squad[0]),
+  const [heroId, setHeroId] = useState(save.squad.find(Boolean)),
     [message, setMessage] = useState("");
   const hero =
     heroes.find((h) => h.id === heroId && save.heroes[h.id]) ||

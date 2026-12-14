@@ -10,6 +10,7 @@ import {
   ENEMIES,
   stats,
   squadPower,
+  setFormationSlot,
   makeBattle,
   tickBattle,
   summon,
@@ -361,6 +362,20 @@ test("a legacy tab cannot replace an existing v3 save on reload", () => {
   storage.set("everdawn-save-v1", JSON.stringify({ ...migrated, version: 2, gold: 1 }));
   assert.equal(loadSave(facade, 1000).gold, 123);
   assert.equal(loadSave(facade, 1000).bountySeals, 7);
+});
+test("formation vacancies persist without shifting allies and honor the selected slot", () => {
+  const s = freshSave(1000);
+  const benched = setFormationSlot(s, 1);
+  assert.deepEqual(benched.squad, ["aurel", null, "mira", "kael", "flora"]);
+  const loaded = cleanSave(JSON.parse(JSON.stringify(benched)), 1000);
+  assert.deepEqual(loaded.squad, benched.squad);
+  assert.ok(squadPower(loaded) < squadPower(s));
+  assert.equal(makeBattle(loaded).units.find((u) => u.id === "mira").slot, 2);
+  const moved = setFormationSlot(loaded, 3, "lyra");
+  assert.deepEqual(moved.squad, ["aurel", null, "mira", "lyra", "flora"]);
+  const lone = { ...loaded, squad: ["aurel"] };
+  assert.equal(setFormationSlot(lone, 0), lone);
+  assert.deepEqual(setFormationSlot(lone, 4, "lyra").squad, ["aurel", null, null, null, "lyra"]);
 });
 test("bounties reserve a hero, persist offline, and pay currency and gear only once", () => {
   const s = freshSave(1000), bounty = BOUNTIES[2];
