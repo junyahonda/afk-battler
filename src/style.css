@@ -4258,6 +4258,7 @@ main {
 }
 @media (max-width: 760px), (pointer: coarse), (max-height: 520px) {
   /* Keep the accessibility floor above component-specific compact sizes. */
+  #root a,
   #root button,
   #root select,
   #root input:not([type="file"]) {
