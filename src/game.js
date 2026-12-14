@@ -340,7 +340,7 @@ export function cleanSave(raw, now = Date.now()) {
     assigned.add(id);
     return id;
   });
-  s.squad.length = s.squad.findLastIndex(Boolean) + 1;
+  trimFormation(s.squad);
   if (!s.squad.length) s.squad = ["aurel"];
   s.bounties = cleanBounties(raw.bounties, s, now);
   for (const k of ["lastSeen", "lastClaim"])
@@ -410,6 +410,9 @@ export function forgeRelic(s, rid) {
     heroes,
   };
 }
+function trimFormation(squad) {
+  while (squad.length && !squad[squad.length - 1]) squad.pop();
+}
 export function setFormationSlot(s, slot, id = null) {
   if (!Number.isInteger(slot) || slot < 0 || slot >= 5) return s;
   if (id && (!Object.hasOwn(s.heroes, id) || isDispatched(s, id))) return s;
@@ -421,7 +424,7 @@ export function setFormationSlot(s, slot, id = null) {
   const previous = id ? squad.indexOf(id) : -1;
   if (previous !== -1) squad[previous] = squad[slot];
   squad[slot] = id;
-  squad.length = squad.findLastIndex(Boolean) + 1;
+  trimFormation(squad);
   return squad.length ? { ...s, squad } : s;
 }
 export function squadPower(s) {
