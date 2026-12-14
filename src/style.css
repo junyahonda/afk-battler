@@ -2557,6 +2557,11 @@ main {
   filter: brightness(0.2);
   transform: rotateY(90deg);
 }
+.offline-welcome {
+  margin-bottom: 20px;
+  white-space: normal;
+  flex-wrap: wrap;
+}
 .offline-progress {
   display: flex;
   gap: 8px;

@@ -340,7 +340,7 @@ function App() {
     [battle, setBattle] = useState(null),
     [running, setRunning] = useState(false),
     [visible, setVisible] = useState(!document.hidden),
-    [modal, setModal] = useState(boot.current.seconds > 60 ? "offline" : null),
+    [modal, setModal] = useState(null),
     [selected, setSelected] = useState(null),
     [summons, setSummons] = useState([]),
     [revealing, setRevealing] = useState(false),
@@ -398,7 +398,6 @@ function App() {
         setSave(r.save);
         if (r.seconds > 60) {
           setOfflineReport(r);
-          setModal("offline");
           setRunning(false);
           setBattle(null);
         }
@@ -527,6 +526,7 @@ function App() {
   function claim() {
     const l = loot(sr.current);
     setSave((s) => claimLoot(s));
+    setOfflineReport({ seconds: 0, stages: 0 });
     setModal(null);
     notify(
       `Collected ${fmt(l.gold)} gold, ${fmt(l.essence)} essence, ${l.gems} Moonstones, and ${l.forgeTokens} Forge Tokens.`,
@@ -702,6 +702,17 @@ function App() {
           </div>
         )}
         <main>
+          {offlineReport.seconds > 60 && (
+            <button
+              className="secondary-button full offline-welcome"
+              onClick={() => setModal("offline")}
+            >
+              <Gift size={20} /> Welcome back! View your offline rewards
+              {offlineReport.stages > 0 &&
+                ` · ${offlineReport.stages} stages cleared`}
+              <ArrowRight size={18} />
+            </button>
+          )}
           <div className="page-heading">
             <div>
               <div className="eyebrow">
