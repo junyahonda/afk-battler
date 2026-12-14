@@ -1,6 +1,17 @@
 import { defineConfig } from "vite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
+
+export function heroArtPrecache() {
+  return readdirSync(new URL("./public/art", import.meta.url))
+    .filter((file) => /^hero-\d+\.webp$/.test(file))
+    .sort(
+      (a, b) =>
+        Number(a.match(/hero-(\d+)\.webp/)[1]) -
+        Number(b.match(/hero-(\d+)\.webp/)[1]),
+    )
+    .map((file) => `/art/${file}`);
+}
 
 export default defineConfig({
   plugins: [
@@ -19,6 +30,7 @@ export default defineConfig({
           "/index.html",
           "/icon.svg",
           "/manifest.webmanifest",
+          ...heroArtPrecache(),
           ...assets,
         ];
         const revision = createHash("sha256")

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
+import { heroArtPrecache } from "../vite.config.js";
 
 function worker() {
   const listeners = {},
@@ -118,6 +119,17 @@ function worker() {
     },
   };
 }
+test("production precache includes every hero portrait, including Nyx and the starters", () => {
+  const files = readdirSync(new URL("../public/art", import.meta.url)).filter(
+    (file) => /^hero-\d+\.webp$/.test(file),
+  );
+  const precache = heroArtPrecache();
+  assert.equal(precache.length, files.length);
+  assert.equal(new Set(precache).size, files.length);
+  for (const index of [0, 1, 2, 3, 4, 5])
+    assert.ok(precache.includes(`/art/hero-${index}.webp`));
+});
+
 test("offline installation precaches the shell and activation only deletes older app caches", async () => {
   const w = worker();
   await w.lifecycle("install");

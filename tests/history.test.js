@@ -22,7 +22,8 @@ function appHistory() {
   let cursor = 0,
     position = 0,
     restored = null,
-    route = base;
+    route = base,
+    navigation = null;
   const history = {
     get state() {
       return entries[position];
@@ -41,6 +42,15 @@ function appHistory() {
       if (position > 0) listeners.popstate({ state: entries[--position] });
     },
   };
+  const effectHook = (fn, deps) => {
+    const index = cursor++;
+    if (
+      !dependencies[index] ||
+      deps.some((value, i) => value !== dependencies[index][i])
+    )
+      effects.push(fn);
+    dependencies[index] = deps;
+  };
   const context = vm.createContext({
     window: {
       history,
@@ -54,15 +64,8 @@ function appHistory() {
     useRef(initial) {
       return (refs[cursor++] ??= { current: initial });
     },
-    useEffect(fn, deps) {
-      const index = cursor++;
-      if (
-        !dependencies[index] ||
-        deps.some((value, i) => value !== dependencies[index][i])
-      )
-        effects.push(fn);
-      dependencies[index] = deps;
-    },
+    useEffect: effectHook,
+    useLayoutEffect: effectHook,
   });
   const source = readFileSync(
     new URL("../src/useGameHistory.js", import.meta.url),
@@ -74,7 +77,7 @@ function appHistory() {
   function render(next) {
     route = next;
     cursor = 0;
-    context.useGameHistory(route, (next) => {
+    navigation = context.useGameHistory(route, (next) => {
       restored = next;
     });
     while (effects.length) effects.shift()();
@@ -89,6 +92,7 @@ function appHistory() {
   return {
     history,
     render: (patch) => render({ ...route, ...patch }),
+    navigate: (patch) => navigation({ ...route, ...patch }),
     back() {
       history.back();
       return render(restored || route);
@@ -99,6 +103,21 @@ function appHistory() {
     },
   };
 }
+
+test("fresh-tab Settings synchronously gains a history entry and Back closes it", () => {
+  const app = appHistory();
+  assert.equal(app.history.length, 1);
+  assert.equal(app.navigate({ modal: "settings" }), true);
+  assert.equal(app.history.length, 2);
+  assert.equal(app.history.state.everdawn.modal, "settings");
+  assert.deepEqual(app.render({ modal: "settings" }), {
+    ...base,
+    modal: "settings",
+  });
+  assert.equal(app.history.length, 2);
+  assert.deepEqual(app.back(), base);
+  assert.equal(app.history.state.depth, 0);
+});
 
 test("Settings to guide replaces only the dialog, and Close returns directly to the game", () => {
   const app = appHistory();

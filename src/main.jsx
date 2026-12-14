@@ -83,17 +83,80 @@ function Element({ name, size = 14 }) {
   const I = ICONS[name] || Leaf;
   return <I size={size} style={{ color: ELEMENTS[name] }} />;
 }
+function PortraitFallback({ h, className = "" }) {
+  const elementColor = ELEMENTS[h.element] || h.color || "#9fb7ad",
+    initials = h.name
+      .split(/\s+/)
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+  return (
+    <svg
+      viewBox="0 0 200 260"
+      role="img"
+      aria-label={`${h.name} portrait placeholder`}
+      className={"portrait portrait-fallback " + className}
+    >
+      <rect width="200" height="260" fill="#13232b" />
+      <circle cx="100" cy="98" r="92" fill={elementColor} opacity=".1" />
+      <path
+        d="M100 18 171 51v78c0 54-31 94-71 113-40-19-71-59-71-113V51Z"
+        fill={elementColor}
+        opacity=".18"
+      />
+      <path
+        d="M100 30 160 58v70c0 47-27 82-60 99-33-17-60-52-60-99V58Z"
+        fill="none"
+        stroke={elementColor}
+        strokeWidth="4"
+        opacity=".8"
+      />
+      <path
+        d="M100 150 122 172 100 194 78 172Z"
+        fill={elementColor}
+        opacity=".32"
+      />
+      <text
+        x="100"
+        y="119"
+        textAnchor="middle"
+        fill="#f1e6cb"
+        fontSize="58"
+        fontWeight="700"
+        fontFamily="Georgia, serif"
+      >
+        {initials}
+      </text>
+      <text
+        x="100"
+        y="181"
+        textAnchor="middle"
+        fill={elementColor}
+        fontSize="22"
+        fontWeight="700"
+      >
+        {(h.element || "?")[0]}
+      </text>
+    </svg>
+  );
+}
 function Portrait({ h, className = "" }) {
+  const source = "/art/hero-" + h.art + ".webp",
+    [failedSource, setFailedSource] = useState(null);
   if (h.portraitSeed !== undefined)
     return <VectorPortrait h={h} className={className} />;
+  if (failedSource === source)
+    return <PortraitFallback h={h} className={className} />;
   return (
     <img
       className={"portrait " + className}
-      src={"/art/hero-" + h.art + ".webp"}
+      src={source}
       alt={h.name}
       draggable="false"
       loading="lazy"
       decoding="async"
+      onError={() => setFailedSource(source)}
     />
   );
 }
@@ -353,16 +416,20 @@ function App() {
     [offlineReport, setOfflineReport] = useState(boot.current),
     [help, setHelp] = useState(false),
     [storageError, setStorageError] = useState(false);
-  useGameHistory(
-    { page, modal, help, slot, selectedId: selected?.id || null },
-    (route) => {
-      setPage(route.page);
-      setModal(route.modal);
-      setHelp(route.help);
-      setSlot(route.slot);
-      setSelected(heroById(route.selectedId) || null);
-    },
-  );
+  const route = { page, modal, help, slot, selectedId: selected?.id || null };
+  const applyRoute = (next) => {
+    setPage(next.page);
+    setModal(next.modal);
+    setHelp(next.help);
+    setSlot(next.slot);
+    setSelected(heroById(next.selectedId) || null);
+  };
+  const writeHistory = useGameHistory(route, applyRoute);
+  const go = (patch) => {
+    const next = { ...route, ...patch };
+    writeHistory(next);
+    applyRoute(next);
+  };
   const sr = useRef(save),
     br = useRef(battle),
     rewarded = useRef(false),
@@ -506,7 +573,7 @@ function App() {
     rewarded.current = false;
     setBattle(makeBattle(sr.current));
     setRunning(true);
-    setPage("campaign");
+    go({ page: "campaign" });
   }
   function pull(count, payment = "gems") {
     const r = summon(sr.current, count, Math.random, payment, summonUniverse);
@@ -519,7 +586,7 @@ function App() {
     setSave(r.save);
     setSummons(r.results);
     setRevealing(true);
-    setModal("summon");
+    go({ modal: "summon" });
     chime();
     setTimeout(() => setRevealing(false), 1000);
   }
@@ -527,7 +594,7 @@ function App() {
     const l = loot(sr.current);
     setSave((s) => claimLoot(s));
     setOfflineReport({ seconds: 0, stages: 0 });
-    setModal(null);
+    go({ modal: null });
     notify(
       `Collected ${fmt(l.gold)} gold, ${fmt(l.essence)} essence, ${l.gems} Moonstones, and ${l.forgeTokens} Forge Tokens.`,
     );
@@ -543,12 +610,11 @@ function App() {
         else squad[slot] = h.id;
         return { ...s, squad: squad.filter(Boolean) };
       });
-      setSlot(null);
+      go({ slot: null });
       notify(h.name + " joined the formation.");
       return;
     }
-    setSelected(h);
-    setModal("hero");
+    go({ modal: "hero", selectedId: h.id });
   }
   const stage = stageInfo(save.stage),
     power = squadPower(save),
@@ -565,8 +631,7 @@ function App() {
     ["afk", Backpack, "AFK rewards"],
   ];
   const changePage = (p) => {
-    setPage(p);
-    setSlot(null);
+    go({ page: p, slot: null });
   };
   const heroCard = (h, locked = false) => (
     <button
@@ -649,7 +714,7 @@ function App() {
           </div>
           <button
             className="settings-link"
-            onClick={() => setModal("settings")}
+            onClick={() => go({ modal: "settings" })}
           >
             <Settings size={17} /> Settings & save <ChevronRight size={15} />
           </button>
@@ -690,7 +755,7 @@ function App() {
           <button
             className="icon-btn mobile-settings"
             aria-label="Settings"
-            onClick={() => setModal("settings")}
+            onClick={() => go({ modal: "settings" })}
           >
             <Settings size={18} />
           </button>
@@ -705,7 +770,7 @@ function App() {
           {offlineReport.seconds > 60 && (
             <button
               className="secondary-button full offline-welcome"
-              onClick={() => setModal("offline")}
+              onClick={() => go({ modal: "offline" })}
             >
               <Gift size={20} /> Welcome back! View your offline rewards
               {offlineReport.stages > 0 &&
@@ -747,7 +812,7 @@ function App() {
             </div>
             <button
               className="subtle-button how-to"
-              onClick={() => setHelp(true)}
+              onClick={() => go({ help: true })}
             >
               <Info size={15} /> Field guide
             </button>
@@ -1409,7 +1474,7 @@ function App() {
                     </div>
                     <p className="summon-rates">
                       Rare 72% · Epic 24% · Legendary 4%{" "}
-                      <button onClick={() => setModal("rates")}>
+                      <button onClick={() => go({ modal: "rates" })}>
                         Details <Info size={12} />
                       </button>
                     </p>
@@ -1462,7 +1527,7 @@ function App() {
                             className={
                               "formation-slot " + (slot === i ? "selected" : "")
                             }
-                            onClick={() => setSlot(i)}
+                            onClick={() => go({ slot: i })}
                             aria-label={"Change position " + (i + 1)}
                           >
                             {save.squad[i] ? (
@@ -1485,7 +1550,7 @@ function App() {
                             className={
                               "formation-slot " + (slot === i ? "selected" : "")
                             }
-                            onClick={() => setSlot(i)}
+                            onClick={() => go({ slot: i })}
                             aria-label={"Change position " + (i + 1)}
                           >
                             {save.squad[i] ? (
@@ -1525,7 +1590,7 @@ function App() {
                         : "Available heroes"}
                     </h2>
                     {slot !== null && (
-                      <button onClick={() => setSlot(null)}>
+                      <button onClick={() => go({ slot: null })}>
                         Cancel selection <X size={14} />
                       </button>
                     )}
@@ -1667,7 +1732,7 @@ function App() {
                 <button
                   onClick={() => {
                     setOfflineReport({ seconds: earned.seconds, stages: 0 });
-                    setModal("offline");
+                    go({ modal: "offline" });
                   }}
                 >
                   Collect AFK rewards <ArrowRight size={14} />
@@ -1747,9 +1812,7 @@ function App() {
           className="modal-backdrop"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
-              setModal(null);
-              setHelp(false);
-              setSelected(null);
+              go({ modal: null, help: false, selectedId: null });
             }
           }}
         >
@@ -1775,9 +1838,7 @@ function App() {
               className="modal-close icon-btn"
               aria-label="Close dialog"
               onClick={() => {
-                setModal(null);
-                setHelp(false);
-                setSelected(null);
+                go({ modal: null, help: false, selectedId: null });
               }}
             >
               <X size={20} />
@@ -1919,8 +1980,12 @@ function App() {
                     <button
                       className="text-button"
                       onClick={() => {
-                        setModal(null);
-                        changePage("forge");
+                        go({
+                          modal: null,
+                          selectedId: null,
+                          page: "forge",
+                          slot: null,
+                        });
                       }}
                     >
                       Visit Shop / Forge to craft and enhance →
@@ -2046,8 +2111,7 @@ function App() {
                 <button
                   className="primary-button full"
                   onClick={() => {
-                    setModal(null);
-                    setPage("heroes");
+                    go({ modal: null, page: "heroes", slot: null });
                   }}
                 >
                   Meet your heroes <ArrowRight size={16} />
@@ -2145,7 +2209,7 @@ function App() {
                         setSave(r.save);
                         setBattle(null);
                         setRunning(false);
-                        setModal(null);
+                        go({ modal: null, selectedId: null });
                         notify("Save restored. Welcome home.");
                       } catch {
                         notify("That file is not a valid Everdawn save.");
@@ -2156,8 +2220,7 @@ function App() {
                   <button
                     className="secondary-button full"
                     onClick={() => {
-                      setModal(null);
-                      setHelp(true);
+                      go({ modal: null, help: true });
                     }}
                   >
                     <Info size={17} /> Field guide
@@ -2173,8 +2236,12 @@ function App() {
                         setSave(freshSave());
                         setBattle(null);
                         setRunning(false);
-                        setModal(null);
-                        setPage("campaign");
+                        go({
+                          modal: null,
+                          selectedId: null,
+                          page: "campaign",
+                          slot: null,
+                        });
                         notify("A new dawn begins.");
                       }
                     }}
