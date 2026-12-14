@@ -1,3 +1,4 @@
+import { EXTRA_ENEMIES } from "./multiverse.js";
 // Original, affectionate genre parodies — the Rift brings every kind of hero together.
 const cast = [
   [
@@ -700,20 +701,23 @@ export const ENEMIES = [
     "#b4a0d6",
     "orb",
   ],
-].map(([id, name, role, element, skill, color, weapon], i) => ({
-  id,
-  name,
-  role,
-  element,
-  skill,
-  color,
-  weapon,
-  hair: "#4f5b51",
-  hp: role === "Tank" ? 1400 : role === "Support" ? 1000 : 870,
-  atk: role === "Tank" ? 95 : role === "Support" ? 85 : 152,
-  art: i % 12,
-  signature: ["poison", "burn", "slow", "drain", "stun", "focus"][i % 6],
-}));
+]
+  .map(([id, name, role, element, skill, color, weapon], i) => ({
+    id,
+    name,
+    role,
+    element,
+    skill,
+    color,
+    weapon,
+    hair: "#4f5b51",
+    hp: role === "Tank" ? 1400 : role === "Support" ? 1000 : 870,
+    atk: role === "Tank" ? 95 : role === "Support" ? 85 : 152,
+    art: i % 12,
+    signature: ["poison", "burn", "slow", "drain", "stun", "focus"][i % 6],
+    boss: i >= 20,
+  }))
+  .concat(EXTRA_ENEMIES);
 export const RELICS = [
   {
     id: "dawnblade",

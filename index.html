@@ -14,9 +14,82 @@
     <link rel="icon" href="/icon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Everdawn — Idle Chronicles</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #0e1816;
+        color: #f1dfb7;
+      }
+      .boot-screen {
+        min-height: 100svh;
+        box-sizing: border-box;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        padding: 24px;
+        font-family: Georgia, serif;
+      }
+      .boot-sigil {
+        font-size: 64px;
+        color: #dfbf7e;
+        line-height: 1;
+        filter: drop-shadow(0 0 20px #dfbf7e55);
+      }
+      .boot-screen h1 {
+        font-size: 32px;
+        letter-spacing: 6px;
+        font-weight: 400;
+        margin: 24px 0 8px;
+      }
+      .boot-screen p {
+        font:
+          13px/1.7 system-ui,
+          sans-serif;
+        color: #a6b8a8;
+        margin: 0;
+      }
+      .boot-progress {
+        width: 140px;
+        height: 2px;
+        background: #2c4436;
+        margin: 26px auto;
+        overflow: hidden;
+      }
+      .boot-progress:after {
+        content: "";
+        display: block;
+        width: 45%;
+        height: 100%;
+        background: #dfbf7e;
+        animation: boot-drift 1.4s ease-in-out infinite alternate;
+      }
+      @keyframes boot-drift {
+        to {
+          transform: translateX(125%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-progress:after {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-screen" role="status" aria-live="polite">
+        <span class="boot-sigil" aria-hidden="true">✧</span>
+        <h1>EVERDAWN</h1>
+        <p>Your adventure is waking up.</p>
+        <div class="boot-progress" aria-hidden="true"></div>
+        <p>Gathering heroes from across the Rift…</p>
+        <noscript
+          ><p>Enable JavaScript to continue your adventure.</p></noscript
+        >
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

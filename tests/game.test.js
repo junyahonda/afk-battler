@@ -23,14 +23,15 @@ import {
   forgeRelic,
   synergy,
 } from "../src/game.js";
-test("60 unique complete heroes, 24 enemies and 12 relics", () => {
-  assert.equal(HEROES.length, 60);
-  assert.equal(new Set(HEROES.map((h) => h.id)).size, 60);
-  assert.equal(ENEMIES.length, 24);
+test("132 unique complete heroes, 48 enemies and 12 relics", () => {
+  assert.equal(HEROES.length, 132);
+  assert.equal(new Set(HEROES.map((h) => h.id)).size, 132);
+  assert.equal(ENEMIES.length, 48);
   assert.equal(RELICS.length, 12);
   for (const h of HEROES) {
     assert.ok(h.hp > 0 && h.atk > 0 && h.skill && h.role && h.element);
-    assert.ok(Number.isInteger(h.art));
+    assert.ok(Number.isInteger(h.art) || Number.isInteger(h.portraitSeed));
+    assert.ok(h.universe && h.effect && h.basic);
   }
 });
 test("presence heartbeats do not change progress but currency and recruits do", () => {

@@ -1,4 +1,6 @@
 import { EXPANSION, ENEMIES, RELICS } from "./roster.js";
+import { MULTIVERSE, CHAPTERS, combatEffect } from "./multiverse.js";
+import { GEAR_SLOTS, gearById, starterGear, gearStats } from "./gear.js";
 export { ENEMIES, RELICS };
 export const SAVE_KEY = "everdawn-save-v1";
 export const ELEMENTS = {
@@ -190,7 +192,14 @@ export const HEROES = [
     art: 11,
   },
   ...EXPANSION,
-];
+  ...MULTIVERSE,
+].map((h, i) => ({
+  ...h,
+  universe: h.universe || (i < 12 ? "Everdawn" : "Rift Classics"),
+  basic: h.basic || `${h.element} strike`,
+  effect: combatEffect(h),
+}));
+export const UNIVERSES = [...new Set(HEROES.map((h) => h.universe))];
 export const heroById = (id) => HEROES.find((h) => h.id === id);
 export const fmt = (n) =>
   n >= 1000000
@@ -200,11 +209,17 @@ export const fmt = (n) =>
       : Math.floor(n).toLocaleString();
 export function freshSave(now = Date.now()) {
   return {
-    version: 1,
+    version: 2,
     gold: 18000,
     gems: 5400,
     essence: 1600,
     dust: 100,
+    scrolls: 5,
+    emblems: 20,
+    arenaTokens: 20,
+    forgeTokens: 40,
+    gear: starterGear(),
+    gearSerial: 0,
     relics: { dawnblade: 1, bloomheart: 1 },
     stage: 1,
     cleared: 0,
@@ -226,7 +241,7 @@ export function freshSave(now = Date.now()) {
 export function cleanSave(raw, now = Date.now()) {
   if (
     !raw ||
-    raw.version !== 1 ||
+    ![1, 2].includes(raw.version) ||
     !raw.heroes ||
     typeof raw.heroes !== "object"
   )
@@ -238,6 +253,34 @@ export function cleanSave(raw, now = Date.now()) {
     s[k] = num(raw[k], s[k], k === "pity" ? 49 : k === "cleared" ? 9999 : 1e12);
   s.stage = s.cleared + 1;
   s.dust = num(raw.dust, 100);
+  for (const k of ["scrolls", "emblems", "arenaTokens", "forgeTokens"])
+    s[k] = num(raw[k], s[k]);
+  s.gear = [];
+  const gearIds = new Set();
+  for (const item of Array.isArray(raw.gear)
+    ? raw.gear.slice(0, 200)
+    : raw.version === 1
+      ? starterGear()
+      : []) {
+    if (
+      !item ||
+      !gearById(item.base) ||
+      typeof item.uid !== "string" ||
+      !/^[a-z0-9-]{1,48}$/.test(item.uid) ||
+      gearIds.has(item.uid)
+    )
+      continue;
+    gearIds.add(item.uid);
+    s.gear.push({
+      uid: item.uid,
+      base: item.base,
+      level: num(item.level, 0, 10),
+    });
+  }
+  s.gearSerial = Math.max(
+    num(raw.gearSerial, 0),
+    ...s.gear.map((g) => Number(/^forged-(\d+)$/.exec(g.uid)?.[1]) || 0),
+  );
   s.relics = {};
   for (const r of RELICS)
     if (raw.relics?.[r.id])
@@ -253,6 +296,7 @@ export function cleanSave(raw, now = Date.now()) {
       };
     }
   const equipped = new Set();
+  const equippedGear = new Set();
   for (const h of HEROES) {
     const o = s.heroes[h.id],
       rid = raw.heroes[h.id]?.relic;
@@ -260,6 +304,21 @@ export function cleanSave(raw, now = Date.now()) {
       o.relic = rid;
       o.relicLevel = s.relics[rid];
       equipped.add(rid);
+    }
+    if (o) {
+      o.equipment = {};
+      for (const slot of GEAR_SLOTS) {
+        const uid = raw.heroes[h.id]?.equipment?.[slot];
+        const item = s.gear.find((g) => g.uid === uid);
+        if (
+          item &&
+          gearById(item.base).slot === slot &&
+          !equippedGear.has(uid)
+        ) {
+          o.equipment[slot] = uid;
+          equippedGear.add(uid);
+        }
+      }
     }
   }
   s.squad = [...new Set(Array.isArray(raw.squad) ? raw.squad : [])]
@@ -282,13 +341,20 @@ export function sameProgress(a, b) {
     );
   return fingerprint(a) === fingerprint(b);
 }
-export function stats(h, owned = { level: 1, stars: 1 }) {
+export function stats(h, owned = { level: 1, stars: 1 }, inventory = []) {
   const mult = (1 + (owned.level - 1) * 0.105) * (1 + (owned.stars - 1) * 0.28),
     r = RELICS.find((r) => r.id === owned.relic),
     rank = 1 + ((owned.relicLevel || 1) - 1) * 0.2;
+  const gear = Object.values(owned.equipment || {}).reduce(
+    (sum, uid) => {
+      const bonus = gearStats(inventory.find((g) => g.uid === uid));
+      return { hp: sum.hp + bonus.hp, atk: sum.atk + bonus.atk };
+    },
+    { hp: 0, atk: 0 },
+  );
   return {
-    hp: Math.round(h.hp * mult * (1 + (r?.hp || 0) * rank)),
-    atk: Math.round(h.atk * mult * (1 + (r?.atk || 0) * rank)),
+    hp: Math.round(h.hp * mult * (1 + (r?.hp || 0) * rank)) + gear.hp,
+    atk: Math.round(h.atk * mult * (1 + (r?.atk || 0) * rank)) + gear.atk,
   };
 }
 export function equipRelic(s, id, rid) {
@@ -321,7 +387,7 @@ export function forgeRelic(s, rid) {
 export function squadPower(s) {
   return Math.round(
     s.squad.reduce((v, id) => {
-      const st = stats(heroById(id), s.heroes[id]);
+      const st = stats(heroById(id), s.heroes[id], s.gear);
       return v + st.hp * 0.12 + st.atk * 2.5;
     }, 0),
   );
@@ -363,10 +429,31 @@ export function ascend(s, id) {
     },
   };
 }
-export function summon(s, count, rng = Math.random) {
+export function summon(
+  s,
+  count,
+  rng = Math.random,
+  payment = "gems",
+  universe = null,
+) {
   const cost = count === 10 ? 2700 : 300;
-  if (![1, 10].includes(count) || s.gems < cost) return null;
-  let next = { ...s, gems: s.gems - cost, heroes: structuredClone(s.heroes) },
+  if (
+    ![1, 10].includes(count) ||
+    !["gems", "scrolls", "emblems"].includes(payment)
+  )
+    return null;
+  const amount =
+    payment === "gems" ? cost : payment === "scrolls" ? count : 20 * count;
+  if (
+    s[payment] < amount ||
+    (payment === "emblems" && !UNIVERSES.includes(universe))
+  )
+    return null;
+  let next = {
+      ...s,
+      [payment]: s[payment] - amount,
+      heroes: structuredClone(s.heroes),
+    },
     results = [];
   for (let i = 0; i < count; i++) {
     const roll = rng();
@@ -378,12 +465,18 @@ export function summon(s, count, rng = Math.random) {
           : roll < 0.28
             ? "Epic"
             : "Rare";
-    const pool = HEROES.filter((h) => h.rarity === rarity);
+    let pool = HEROES.filter(
+      (h) =>
+        h.rarity === rarity &&
+        (payment !== "emblems" || h.universe === universe),
+    );
+    // Every selectable universe has all rarity tiers; keep imports/future casts safe.
+    if (!pool.length) pool = HEROES.filter((h) => h.universe === universe);
     const h = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
     const duplicate = !!next.heroes[h.id];
     if (duplicate) next.heroes[h.id].copies++;
     else next.heroes[h.id] = { level: 1, stars: 1, copies: 0 };
-    next.pity = rarity === "Legendary" ? 0 : next.pity + 1;
+    next.pity = h.rarity === "Legendary" ? 0 : next.pity + 1;
     next.pulls++;
     results.push({ ...h, duplicate });
   }
@@ -392,32 +485,39 @@ export function summon(s, count, rng = Math.random) {
 export function stageInfo(stage) {
   const chapter = Math.floor((stage - 1) / 10) + 1,
     node = ((stage - 1) % 10) + 1;
-  const regions = [
-    "The Verdant Reach",
-    "Emberfall Ridge",
-    "The Moonlit Coast",
-    "Hollowstar Citadel",
-  ];
+  const bosses = ENEMIES.filter((h) => h.boss);
   return {
     chapter,
     node,
     label: `${chapter}-${node}`,
     boss: node === 10,
-    region: regions[(chapter - 1) % 4],
+    region: CHAPTERS[(chapter - 1) % CHAPTERS.length],
     name:
       node === 10
-        ? "The Hollow Guardian"
-        : [
-            "Whispering Wood",
-            "Mosslight Path",
-            "Ancient Crossing",
-            "The Overgrown Gate",
-            "Sunken Ruins",
-            "Fernwood Hollow",
-            "Watchers’ Grove",
-            "The Silent Arch",
-            "Sanctum Approach",
-          ][node - 1],
+        ? bosses[(chapter - 1) % bosses.length].name
+        : chapter > 4
+          ? [
+              "Welcome to the Crossover",
+              "The Sidequest Queue",
+              "Unexpected Cameos",
+              "Patchwork Pass",
+              "The Loot District",
+              "Overtime Outpost",
+              "The Loading Gate",
+              "Final Form Avenue",
+              "Boss Lobby",
+            ][node - 1]
+          : [
+              "Whispering Wood",
+              "Mosslight Path",
+              "Ancient Crossing",
+              "The Overgrown Gate",
+              "Sunken Ruins",
+              "Fernwood Hollow",
+              "Watchers’ Grove",
+              "The Silent Arch",
+              "Sanctum Approach",
+            ][node - 1],
   };
 }
 export function rewards(stage) {
@@ -425,6 +525,10 @@ export function rewards(stage) {
     gold: 180 + stage * 42,
     essence: 30 + stage * 7,
     gems: stage % 10 === 0 ? 300 : 60,
+    forgeTokens: stage % 10 === 0 ? 15 : 2,
+    arenaTokens: stage % 10 === 0 ? 10 : 0,
+    emblems: stage % 10 === 0 ? 5 : 1,
+    scrolls: stage % 10 === 0 ? 2 : 0,
   };
 }
 export function victory(s, stage) {
@@ -443,6 +547,10 @@ export function victory(s, stage) {
     gold: s.gold + r.gold,
     essence: s.essence + r.essence,
     gems: s.gems + r.gems,
+    forgeTokens: s.forgeTokens + r.forgeTokens,
+    arenaTokens: s.arenaTokens + r.arenaTokens,
+    emblems: s.emblems + r.emblems,
+    scrolls: s.scrolls + r.scrolls,
     relics,
     dust,
     cleared: stage,
@@ -456,6 +564,7 @@ export function loot(s, now = Date.now()) {
     gold: Math.floor(seconds * (0.35 + s.cleared * 0.045)),
     essence: Math.floor(seconds * (0.055 + s.cleared * 0.008)),
     gems: Math.floor(seconds / 900),
+    forgeTokens: Math.floor(seconds / 1800),
   };
 }
 export function claimLoot(s, now = Date.now()) {
@@ -465,6 +574,7 @@ export function claimLoot(s, now = Date.now()) {
     gold: s.gold + r.gold,
     essence: s.essence + r.essence,
     gems: s.gems + r.gems,
+    forgeTokens: s.forgeTokens + r.forgeTokens,
     lastClaim: now,
   };
 }
@@ -488,13 +598,21 @@ export function daily(s, now = Date.now()) {
   const date = new Date(now).toISOString().slice(0, 10);
   return s.lastDaily === date
     ? s
-    : { ...s, lastDaily: date, gems: s.gems + 400, gold: s.gold + 1000 };
+    : {
+        ...s,
+        lastDaily: date,
+        gems: s.gems + 400,
+        gold: s.gold + 1000,
+        scrolls: s.scrolls + 2,
+        emblems: s.emblems + 5,
+        forgeTokens: s.forgeTokens + 10,
+      };
 }
 export function makeBattle(s) {
   const bonus = synergy(s).some(([, n]) => n >= 3) ? 1.15 : 1;
   const allies = s.squad.map((id, i) => {
     const h = heroById(id),
-      st = stats(h, s.heroes[id]);
+      st = stats(h, s.heroes[id], s.gear);
     return {
       ...h,
       ...st,
@@ -512,12 +630,14 @@ export function makeBattle(s) {
     mult = 0.72 * 1.12 ** (s.stage - 1);
   const enemies = Array.from({ length: boss ? 3 : 5 }, (_, i) => {
     const big = boss && i === 0,
-      h =
-        ENEMIES[
-          big
-            ? 20 + (Math.floor((s.stage - 1) / 10) % 4)
-            : ((s.stage - 1) * 3 + i) % 20
-        ],
+      chapter = Math.floor((s.stage - 1) / 10),
+      pool = ENEMIES.filter((e) => e.boss === big),
+      regionPool = pool.slice(chapter < 4 ? 0 : 20),
+      h = big
+        ? pool[chapter % pool.length]
+        : (regionPool.length ? regionPool : pool)[
+            ((s.stage - 1) * 3 + i) % (regionPool.length || pool.length)
+          ],
       hp = Math.round(h.hp * mult * (big ? 3.4 : 0.78));
     return {
       ...h,
@@ -570,6 +690,15 @@ export function tickBattle(
       color,
       until: n.elapsed + 1.1,
     });
+  const effect = (source, target, ultimate) =>
+    n.events.push({
+      id: ++n.serial,
+      type: "fx",
+      source: source.id,
+      unit: target.id,
+      ultimate,
+      until: n.elapsed + 0.65,
+    });
   for (const u of n.units) {
     if (u.hp <= 0) continue;
     if (u.stunned > 0) {
@@ -598,10 +727,15 @@ export function tickBattle(
         const heal = Math.round(u.atk * 4.2);
         t.hp = Math.min(t.maxHp, t.hp + heal);
         emit("heal", t, "+" + heal, "#8ce8a9");
+        effect(u, t, true);
       }
       continue;
     }
-    if (ult && u.role === "Tank") u.shield += u.maxHp * 0.35;
+    if (ult && u.role === "Tank") {
+      u.shield += u.maxHp * 0.35;
+      emit("status", u, "SHIELD", u.color);
+      effect(u, u, true);
+    }
     let targets =
       ult && ["Mage", "Ranger"].includes(u.role)
         ? foes
@@ -621,6 +755,8 @@ export function tickBattle(
       t.hp = Math.max(0, t.hp - dmg);
       t.energy = Math.min(100, t.energy + 8);
       t.pose = "hit";
+      t.poseUntil = n.elapsed + 0.28;
+      effect(u, t, ult);
       emit(
         crit ? "crit" : ult ? "burst" : "damage",
         t,
