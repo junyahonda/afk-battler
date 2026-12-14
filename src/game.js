@@ -1,0 +1,87 @@
+import {EXPANSION,ENEMIES,RELICS} from './roster.js';
+export {ENEMIES,RELICS};
+export const SAVE_KEY = 'everdawn-save-v1';
+export const ELEMENTS = { Grove: '#78c991', Flame: '#ef956f', Tide: '#81cfe2', Void: '#b59be8', Light: '#ead395' };
+export const HEROES = [
+  {id:'aurel', name:'Aurel', title:'The Dawnwarden', role:'Tank', element:'Light', rarity:'Epic', hp:1550, atk:108, skill:'Daybreak', desc:'Raises a radiant shield and strikes the front line.', color:'#d9bb72', hair:'#e6cc87', art:0},
+  {id:'lyra', name:'Lyra', title:'Whisper of the Wild', role:'Ranger', element:'Grove', rarity:'Epic', hp:920, atk:156, skill:'Thornfall', desc:'A rain of enchanted arrows strikes every enemy.', color:'#75bd81', hair:'#b96440', art:1},
+  {id:'mira', name:'Mira', title:'The Winter Star', role:'Mage', element:'Tide', rarity:'Rare', hp:840, atk:172, skill:'Glacial Nova', desc:'Freezes the battlefield in a burst of frost damage.', color:'#83cadf', hair:'#dceffa', art:2},
+  {id:'kael', name:'Kael', title:'Cinderfoot', role:'Assassin', element:'Flame', rarity:'Rare', hp:890, atk:168, skill:'Ember Rush', desc:'Dashes behind the enemy with the lowest health.', color:'#e68a62', hair:'#a34336', art:3},
+  {id:'flora', name:'Flora', title:'The Bloomkeeper', role:'Support', element:'Grove', rarity:'Epic', hp:1020, atk:94, skill:'Verdant Grace', desc:'Restores health to every living ally.', color:'#8bd3a8', hair:'#39735e', art:4},
+  {id:'nyx', name:'Nyx', title:'Beyond the Veil', role:'Mage', element:'Void', rarity:'Legendary', hp:1060, atk:208, skill:'Event Horizon', desc:'Unleashes a devastating void storm on all foes.', color:'#b09add', hair:'#ded5ed', art:5},
+  {id:'sol', name:'Solenne', title:'The Ashen Oath', role:'Tank', element:'Flame', rarity:'Legendary', hp:1870, atk:132, skill:'Solar Verdict', desc:'Shields herself and scorches the enemy front line.', color:'#e9ab62', hair:'#cb6041', art:6},
+  {id:'vex', name:'Vexa', title:'Stormchaser', role:'Assassin', element:'Void', rarity:'Epic', hp:970, atk:184, skill:'Thunderstep', desc:'A lightning-fast strike seeks the weakest foe.', color:'#aa90e6', hair:'#715393', art:7},
+  {id:'oak', name:'Orin', title:'Heart of the Mountain', role:'Tank', element:'Grove', rarity:'Rare', hp:1620, atk:90, skill:'Earthshatter', desc:'Slams the earth and gains a stone shield.', color:'#92b17a', hair:'#57483b', art:8},
+  {id:'lune', name:'Lunara', title:'The Moon Oracle', role:'Support', element:'Light', rarity:'Legendary', hp:1220, atk:118, skill:'Moonlit Promise', desc:'Moonlight restores a large amount of ally health.', color:'#d7c5ed', hair:'#b7a2d6', art:9},
+  {id:'taro', name:'Tarin', title:'Tidewalker', role:'Ranger', element:'Tide', rarity:'Rare', hp:960, atk:149, skill:'Tidal Volley', desc:'A sweeping volley washes over the enemy squad.', color:'#6dbcc6', hair:'#3c868b', art:10},
+  {id:'shade', name:'Sable', title:'The Silent Thorn', role:'Assassin', element:'Grove', rarity:'Epic', hp:940, atk:179, skill:'Nightbloom', desc:'Emerges from shadow to finish the weakest enemy.', color:'#91b5ab', hair:'#e1e5dc', art:11},
+ ...EXPANSION];
+export const heroById = id => HEROES.find(h => h.id === id);
+export const fmt = n => n >= 1000000 ? (n/1000000).toFixed(1)+'m' : n >= 10000 ? (n/1000).toFixed(1)+'k' : Math.floor(n).toLocaleString();
+export function freshSave(now=Date.now()) {return {version:1,gold:18000,gems:5400,essence:1600,dust:100,relics:{dawnblade:1,bloomheart:1},stage:1,cleared:0,pity:0,pulls:0,squad:['aurel','lyra','mira','kael','flora'],heroes:Object.fromEntries(HEROES.slice(0,5).map(h=>[h.id,{level:1,stars:1,copies:0}])),lastSeen:now,lastClaim:now,lastDaily:'',autoAdvance:true,autoUlt:true,speed:1,sound:false};}
+export function cleanSave(raw,now=Date.now()) {
+  if (!raw || raw.version!==1 || !raw.heroes || typeof raw.heroes!=='object') throw Error('Not an Everdawn save');
+  const s=freshSave(now), num=(v,d,max=1e12)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):d;
+  for(const k of ['gold','gems','essence','cleared','pity','pulls']) s[k]=num(raw[k],s[k],k==='pity'?49:k==='cleared'?9999:1e12);
+  s.stage=s.cleared+1;s.dust=num(raw.dust,100);s.relics={};for(const r of RELICS)if(raw.relics?.[r.id])s.relics[r.id]=Math.max(1,num(raw.relics[r.id],1,10));if(!Object.keys(s.relics).length)s.relics={dawnblade:1,bloomheart:1};
+  for(const h of HEROES) if(raw.heroes[h.id]) {const v=raw.heroes[h.id];s.heroes[h.id]={level:Math.max(1,num(v.level,1,200)),stars:Math.max(1,num(v.stars,1,5)),copies:num(v.copies,0,1e6)};}
+  const equipped=new Set();for(const h of HEROES){const o=s.heroes[h.id],rid=raw.heroes[h.id]?.relic;if(o&&s.relics[rid]&&!equipped.has(rid)){o.relic=rid;o.relicLevel=s.relics[rid];equipped.add(rid);}}
+  s.squad=[...new Set(Array.isArray(raw.squad)?raw.squad:[])].filter(id=>s.heroes[id]&&heroById(id)).slice(0,5);
+  if(!s.squad.length)s.squad=['aurel'];
+  for(const k of ['lastSeen','lastClaim'])s[k]=Math.min(now,num(raw[k],now));
+  s.lastDaily=typeof raw.lastDaily==='string'?raw.lastDaily:'';
+  for(const k of ['autoAdvance','autoUlt','sound'])s[k]=typeof raw[k]==='boolean'?raw[k]:s[k];
+  s.speed=[1,2,3].includes(raw.speed)?raw.speed:1;
+  return s;
+}
+export function stats(h,owned={level:1,stars:1}) {const mult=(1+(owned.level-1)*.105)*(1+(owned.stars-1)*.28),r=RELICS.find(r=>r.id===owned.relic),rank=1+((owned.relicLevel||1)-1)*.2;return {hp:Math.round(h.hp*mult*(1+(r?.hp||0)*rank)),atk:Math.round(h.atk*mult*(1+(r?.atk||0)*rank))};}
+export function equipRelic(s,id,rid){if(!s.heroes[id]||rid&&!s.relics[rid])return s;const heroes=structuredClone(s.heroes);for(const o of Object.values(heroes))if(o.relic===rid){delete o.relic;delete o.relicLevel;}heroes[id].relic=rid||null;heroes[id].relicLevel=s.relics[rid]||1;return {...s,heroes};}
+export function forgeRelic(s,rid){const rank=s.relics[rid];if(!rank||rank>=10||s.dust<rank*25||s.gold<rank*300)return s;const heroes=structuredClone(s.heroes);for(const o of Object.values(heroes))if(o.relic===rid)o.relicLevel=rank+1;return {...s,dust:s.dust-rank*25,gold:s.gold-rank*300,relics:{...s.relics,[rid]:rank+1},heroes};}
+export function squadPower(s) {return Math.round(s.squad.reduce((v,id)=>{const st=stats(heroById(id),s.heroes[id]);return v+st.hp*.12+st.atk*2.5;},0));}
+export function synergy(s) {const counts={};s.squad.forEach(id=>{const e=heroById(id).element;counts[e]=(counts[e]||0)+1;});return Object.entries(counts).sort((a,b)=>b[1]-a[1]);}
+export function levelCost(o) {return {gold:Math.floor(180*1.16**(o.level-1)),essence:Math.floor(25*1.12**(o.level-1))};}
+export function levelUp(s,id) {const o=s.heroes[id];if(!o||o.level>=200)return s;const c=levelCost(o);if(s.gold<c.gold||s.essence<c.essence)return s;return {...s,gold:s.gold-c.gold,essence:s.essence-c.essence,heroes:{...s.heroes,[id]:{...o,level:o.level+1}}};}
+export function ascend(s,id) {const o=s.heroes[id];if(!o||o.stars>=5||o.copies<o.stars)return s;return {...s,heroes:{...s.heroes,[id]:{...o,stars:o.stars+1,copies:o.copies-o.stars}}};}
+export function summon(s,count,rng=Math.random) {
+  const cost=count===10?2700:300;if(![1,10].includes(count)||s.gems<cost)return null;
+  let next={...s,gems:s.gems-cost,heroes:structuredClone(s.heroes)},results=[];
+  for(let i=0;i<count;i++) {const roll=rng();let rarity=next.pity>=49?'Legendary':roll<.04?'Legendary':roll<.28?'Epic':'Rare';const pool=HEROES.filter(h=>h.rarity===rarity);const h=pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))];const duplicate=!!next.heroes[h.id];if(duplicate)next.heroes[h.id].copies++;else next.heroes[h.id]={level:1,stars:1,copies:0};next.pity=rarity==='Legendary'?0:next.pity+1;next.pulls++;results.push({...h,duplicate});}
+  return {save:next,results};
+}
+export function stageInfo(stage) {const chapter=Math.floor((stage-1)/10)+1, node=(stage-1)%10+1;const regions=['The Verdant Reach','Emberfall Ridge','The Moonlit Coast','Hollowstar Citadel'];return {chapter,node,label:`${chapter}-${node}`,boss:node===10,region:regions[(chapter-1)%4],name:node===10?'The Hollow Guardian':['Whispering Wood','Mosslight Path','Ancient Crossing','The Overgrown Gate','Sunken Ruins','Fernwood Hollow','Watchers’ Grove','The Silent Arch','Sanctum Approach'][node-1]};}
+export function rewards(stage) {return {gold:180+stage*42,essence:30+stage*7,gems:stage%10===0?300:60};}
+export function victory(s,stage) {if(stage!==s.stage)return s;const r=rewards(stage),relics={...s.relics};let dust=s.dust||0;if(stage%3===0){const relic=RELICS[(stage/3-1)%RELICS.length];if(relics[relic.id])dust+=40;else relics[relic.id]=1;}dust+=stage%10===0?60:5;return {...s,gold:s.gold+r.gold,essence:s.essence+r.essence,gems:s.gems+r.gems,relics,dust,cleared:stage,stage:stage+1};}
+export function loot(s,now=Date.now()) {const seconds=Math.min(43200,Math.max(0,(now-s.lastClaim)/1000));return {seconds,gold:Math.floor(seconds*(.35+s.cleared*.045)),essence:Math.floor(seconds*(.055+s.cleared*.008)),gems:Math.floor(seconds/900)};}
+export function claimLoot(s,now=Date.now()) {const r=loot(s,now);return {...s,gold:s.gold+r.gold,essence:s.essence+r.essence,gems:s.gems+r.gems,lastClaim:now};}
+export function enemyPower(stage) {return Math.round(1350*1.12**(stage-1)*(stage%10===0?1.3:1));}
+export function offline(s,now=Date.now()) {const seconds=Math.min(43200,Math.max(0,(now-s.lastSeen)/1000));let next={...s,lastSeen:now},stages=0;const attempts=Math.min(40,Math.floor(seconds/90));if(s.autoAdvance&&s.cleared>0)for(let i=0;i<attempts;i++){if(squadPower(next)<enemyPower(next.stage)*1.3)break;next=victory(next,next.stage);stages++;}return {save:next,seconds,stages};}
+export function daily(s,now=Date.now()) {const date=new Date(now).toISOString().slice(0,10);return s.lastDaily===date?s:{...s,lastDaily:date,gems:s.gems+400,gold:s.gold+1000};}
+export function makeBattle(s) {
+  const bonus=synergy(s).some(([,n])=>n>=3)?1.15:1;
+  const allies=s.squad.map((id,i)=>{const h=heroById(id),st=stats(h,s.heroes[id]);return {...h,...st,atk:st.atk*bonus,maxHp:st.hp,energy:20+i*9,shield:0,side:'ally',slot:i,cooldown:.5+i*.15,pose:'idle'};});
+  const boss=s.stage%10===0,mult=.72*1.12**(s.stage-1);
+  const enemies=Array.from({length:boss?3:5},(_,i)=>{const big=boss&&i===0,h=ENEMIES[big?20+(Math.floor((s.stage-1)/10)%4):((s.stage-1)*3+i)%20],hp=Math.round(h.hp*mult*(big?3.4:.78));return {...h,id:'enemy-'+i,hp,maxHp:hp,atk:h.atk*mult*(big?1.25:.65),energy:i*9,shield:0,side:'enemy',slot:i,cooldown:1+i*.16,pose:'idle',boss:big};});
+  return {stage:s.stage,units:[...allies,...enemies],elapsed:0,events:[],serial:0,result:null};
+}
+export function tickBattle(b,dt,auto=true,rng=Math.random,manual=null) {
+  if(b.result)return b;
+  const n={...b,elapsed:b.elapsed+dt,units:b.units.map(u=>({...u,pose:(u.poseUntil||0)>b.elapsed?u.pose:'idle',cooldown:u.cooldown-dt})),events:b.events.filter(e=>e.until>b.elapsed+dt)};
+  const emit=(type,unit,value,color)=>n.events.push({id:++n.serial,type,unit:unit.id,value,color,until:n.elapsed+1.1});
+  for(const u of n.units) {
+    if(u.hp<=0)continue;
+    if(u.stunned>0){u.stunned-=dt;continue;}
+    if(u.dot>0){u.dot-=dt;u.hp=Math.max(1,u.hp-u.maxHp*.012*dt);}
+    const foes=n.units.filter(v=>v.side!==u.side&&v.hp>0),friends=n.units.filter(v=>v.side===u.side&&v.hp>0);
+    if(!foes.length)break;
+    const ult=u.energy>=100&&(u.side==='enemy'||auto||manual===u.id);
+    if(u.cooldown>0&&!ult)continue;
+    u.cooldown=u.role==='Assassin'?1.05:1.5;u.pose=ult?'ultimate':'attack';u.poseUntil=n.elapsed+(ult?.65:.4);
+    if(ult){u.energy=0;emit('skill',u,u.skill,u.color);}else u.energy=Math.min(100,u.energy+19);
+    if(ult&&u.role==='Support') {for(const t of friends){const heal=Math.round(u.atk*4.2);t.hp=Math.min(t.maxHp,t.hp+heal);emit('heal',t,'+'+heal,'#8ce8a9');}continue;}
+    if(ult&&u.role==='Tank')u.shield+=u.maxHp*.35;
+    let targets=ult&&['Mage','Ranger'].includes(u.role)?foes:[u.role==='Assassin'?foes.reduce((a,v)=>v.hp<a.hp?v:a):foes.find(v=>v.role==='Tank')||foes[0]];
+    for(const t of targets) {const crit=rng()<(u.signature==='focus'?.3:.2);let dmg=Math.round(u.atk*(ult?2.75:1)*(crit?1.65:1)*(.9+rng()*.2));const absorb=Math.min(t.shield,dmg);t.shield-=absorb;dmg-=absorb;t.hp=Math.max(0,t.hp-dmg);t.energy=Math.min(100,t.energy+8);t.pose='hit';emit(crit?'crit':ult?'burst':'damage',t,(crit?'✧ ':'')+dmg,ult?u.color:undefined);if(ult){if(['burn','poison'].includes(u.signature)){t.dot=5;emit('status',t,u.signature==='burn'?'BURN':'POISON',u.color);}if(u.signature==='stun'){t.stunned=1.5;emit('status',t,'STUN',u.color);}if(u.signature==='slow'){t.cooldown+=1.3;emit('status',t,'SLOW',u.color);}if(u.signature==='drain'){u.hp=Math.min(u.maxHp,u.hp+dmg*.35);emit('heal',u,'+'+Math.round(dmg*.35),'#8ce8a9');}}}
+  }
+  if(!n.units.some(u=>u.side==='enemy'&&u.hp>0))n.result='victory';else if(!n.units.some(u=>u.side==='ally'&&u.hp>0)||n.elapsed>=90)n.result='defeat';
+  return n;
+}
