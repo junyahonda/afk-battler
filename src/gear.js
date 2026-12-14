@@ -40,6 +40,21 @@ export const CURRENCIES = {
     symbol: "✧",
     source: "Campaign and duplicate relics (formerly Stardust)",
   },
+  starStones: {
+    name: "Star Stones",
+    symbol: "✶",
+    source: "Bounty Board and Wave 3 chapter bosses",
+  },
+  bountySeals: {
+    name: "Bounty Seals",
+    symbol: "✪",
+    source: "Completed Bounty Board contracts",
+  },
+};
+export const GEAR_SETS = {
+  vanguard: { name: "Vanguard", two: { hp: 0.08 }, four: { atk: 0.1 } },
+  riftwalker: { name: "Riftwalker", two: { atk: 0.1 }, four: { hp: 0.14 } },
+  astral: { name: "Astral", two: { hp: 0.12 }, four: { atk: 0.18 } },
 };
 const tiers = [
   [
@@ -81,20 +96,42 @@ const tiers = [
       "Boots of Infinite Haste",
     ],
   ],
+  [
+    "Mythic", 7, 180,
+    ["Cometbrand", "Starmantle Plate", "Meteor Circlet", "Nebula Treads"],
+    { starStones: 12 },
+  ],
+  [
+    "Celestial", 10, 250,
+    ["First-Light Edge", "Firmament Aegis", "Crown of Dawn", "Orbit Striders"],
+    { starStones: 25, bountySeals: 8 },
+  ],
 ];
-export const GEAR = tiers.flatMap(([rarity, scale, cost, names], tier) =>
+export const GEAR_TIERS = tiers.map(([rarity]) => rarity);
+export const GEAR = tiers.flatMap(([rarity, scale, cost, names, extraCost], tier) =>
   GEAR_SLOTS.map((slot, i) => ({
     id: `${rarity.toLowerCase()}-${slot.toLowerCase()}`,
     name: names[i],
     slot,
     rarity,
     cost,
+    materials: { forgeTokens: cost, ...extraCost },
+    set: ["vanguard", "riftwalker", "astral"][Math.floor(tier / 2)],
     atk: Math.round([18, 2, 8, 6][i] * scale),
     hp: Math.round([25, 160, 75, 100][i] * scale),
     tier,
   })),
 );
 export const gearById = (id) => GEAR.find((g) => g.id === id);
+export function equippedSets(equipment, inventory) {
+  const counts = {};
+  for (const slot of GEAR_SLOTS) {
+    const item = inventory.find((g) => g.uid === equipment?.[slot]);
+    const base = gearById(item?.base);
+    if (base?.slot === slot) counts[base.set] = (counts[base.set] || 0) + 1;
+  }
+  return Object.entries(counts).map(([id, pieces]) => ({ ...GEAR_SETS[id], pieces }));
+}
 export const starterGear = () =>
   GEAR.slice(0, 4).map((g, i) => ({
     uid: `starter-${i}`,
@@ -110,16 +147,29 @@ export function gearStats(item) {
       }
     : { atk: 0, hp: 0 };
 }
-export function craftGear(s, base) {
-  const g = gearById(base);
-  if (!g || s.forgeTokens < g.cost || s.gear.length >= 200) return s;
+export function canCraftGear(s, g) {
+  return !!g && s.gear.length < 200 && Object.entries(g.materials).every(
+    ([currency, amount]) => (s[currency] ?? 0) >= amount,
+  );
+}
+export function addGear(s, base) {
+  if (!gearById(base) || s.gear.length >= 200) return s;
   // Monotonic ids survive import, salvage and same-millisecond crafting.
   const serial = s.gearSerial + 1;
   return {
     ...s,
-    forgeTokens: s.forgeTokens - g.cost,
     gearSerial: serial,
     gear: [...s.gear, { uid: `forged-${serial}`, base, level: 0 }],
+  };
+}
+export function craftGear(s, base) {
+  const g = gearById(base);
+  if (!canCraftGear(s, g)) return s;
+  return {
+    ...addGear(s, base),
+    ...Object.fromEntries(Object.entries(g.materials).map(([currency, amount]) =>
+      [currency, s[currency] - amount],
+    )),
   };
 }
 export function equipGear(s, hero, slot, uid) {

@@ -63,6 +63,7 @@ import {
   forgeRelic,
   summon,
   stageInfo,
+  CAMPAIGN_STAGES,
   rewards,
   victory,
   loot,
@@ -75,6 +76,8 @@ import {
 } from "./game.js";
 import "./style.css";
 import ShopForge, { EquipmentPicker } from "./ShopForge.jsx";
+import BountyBoard from "./BountyBoard.jsx";
+import { isDispatched } from "./bounties.js";
 import { VectorPortrait, HeroAccents, CombatEffects } from "./visuals.jsx";
 import { useGameHistory } from "./useGameHistory.js";
 
@@ -400,6 +403,8 @@ function App() {
   }
   const [save, setSave] = useState(boot.current.save),
     [page, setPage] = useState("campaign"),
+    [forgeTab, setForgeTab] = useState("Forge"),
+    [forgeTier, setForgeTier] = useState("Common"),
     [battle, setBattle] = useState(null),
     [running, setRunning] = useState(false),
     [visible, setVisible] = useState(!document.hidden),
@@ -416,13 +421,15 @@ function App() {
     [offlineReport, setOfflineReport] = useState(boot.current),
     [help, setHelp] = useState(false),
     [storageError, setStorageError] = useState(false);
-  const route = { page, modal, help, slot, selectedId: selected?.id || null };
+  const route = { page, modal, help, slot, selectedId: selected?.id || null, forgeTab, forgeTier };
   const applyRoute = (next) => {
     setPage(next.page);
     setModal(next.modal);
     setHelp(next.help);
     setSlot(next.slot);
     setSelected(heroById(next.selectedId) || null);
+    setForgeTab(next.forgeTab);
+    setForgeTier(next.forgeTier);
   };
   const writeHistory = useGameHistory(route, applyRoute);
   const go = (patch) => {
@@ -436,7 +443,8 @@ function App() {
     manual = useRef(null),
     audio = useRef(null),
     toastTimer = useRef(null),
-    importRef = useRef(null);
+    importRef = useRef(null),
+    bountyDialog = useRef(null);
   sr.current = save;
   br.current = battle;
   const notify = (msg) => {
@@ -444,6 +452,12 @@ function App() {
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 3500);
   };
+  useEffect(() => {
+    if (modal !== "bounties") return;
+    const opener = document.activeElement;
+    bountyDialog.current?.querySelector("button")?.focus();
+    return () => opener?.focus();
+  }, [modal]);
   useEffect(() => {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(save));
@@ -537,6 +551,7 @@ function App() {
   useEffect(() => {
     if (
       battle?.result !== "victory" ||
+      save.stage > CAMPAIGN_STAGES ||
       !save.autoAdvance ||
       modal ||
       page !== "campaign"
@@ -544,7 +559,7 @@ function App() {
       return;
     const t = setTimeout(() => startBattle(), 3500);
     return () => clearTimeout(t);
-  }, [battle?.result, save.autoAdvance, modal, page]);
+  }, [battle?.result, save.stage, save.autoAdvance, modal, page]);
   function chime(win = false) {
     if (!sr.current.sound) return;
     try {
@@ -569,9 +584,10 @@ function App() {
     } catch {}
   }
   function startBattle() {
-    if (!sr.current.squad.length) return;
+    const next = makeBattle(sr.current);
+    if (!next) return;
     rewarded.current = false;
-    setBattle(makeBattle(sr.current));
+    setBattle(next);
     setRunning(true);
     go({ page: "campaign" });
   }
@@ -602,7 +618,9 @@ function App() {
   }
   function chooseHero(h) {
     if (slot !== null) {
+      if (isDispatched(sr.current, h.id)) return;
       setSave((s) => {
+        if (isDispatched(s, h.id)) return s;
         const squad = [...s.squad];
         const existing = squad.indexOf(h.id);
         if (existing >= 0)
@@ -617,6 +635,7 @@ function App() {
     go({ modal: "hero", selectedId: h.id });
   }
   const stage = stageInfo(save.stage),
+    campaignComplete = save.stage > CAMPAIGN_STAGES,
     power = squadPower(save),
     owned = HEROES.filter((h) => save.heroes[h.id]),
     earned = loot(save),
@@ -640,9 +659,11 @@ function App() {
         "hero-card " + h.rarity.toLowerCase() + (locked ? " unowned" : "")
       }
       onClick={() => chooseHero(h)}
+      disabled={slot !== null && isDispatched(save, h.id)}
       aria-label={
         h.name +
-        (locked ? " not yet recruited" : " level " + save.heroes[h.id]?.level)
+        (locked ? " not yet recruited" : " level " + save.heroes[h.id]?.level) +
+        (isDispatched(save, h.id) ? ", on bounty" : "")
       }
     >
       <div className="hero-image">
@@ -667,6 +688,9 @@ function App() {
         <span className="in-squad">
           <Check size={10} /> In squad
         </span>
+      )}
+      {!locked && isDispatched(save, h.id) && (
+        <span className="in-squad"><Hourglass size={10} /> On bounty</span>
       )}
     </button>
   );
@@ -810,12 +834,19 @@ function App() {
                           : "Even when you rest, your heroes are out making history."}
               </p>
             </div>
+            <div className="page-actions">
+            {(page === "campaign" || page === "afk") && (
+              <button className="secondary-button bounty-open" onClick={() => go({ modal: "bounties" })}>
+                <Backpack size={17} /> AFK Bounty Board
+              </button>
+            )}
             <button
               className="subtle-button how-to"
               onClick={() => go({ help: true })}
             >
               <Info size={15} /> Field guide
             </button>
+            </div>
           </div>
           <div
             className={
@@ -823,7 +854,17 @@ function App() {
             }
           >
             <section className="primary-content">
-              {page === "campaign" && (
+              {page === "campaign" && campaignComplete && (
+                <section className="forge-banner">
+                  <div>
+                    <span className="tiny-label">{CAMPAIGN_STAGES} STAGES CLEARED</span>
+                    <h2>Campaign complete</h2>
+                    <p>You brought down every chapter boss. Collect AFK rewards, gear up, or send your reserve heroes on bounties.</p>
+                  </div>
+                  <Check size={48} />
+                </section>
+              )}
+              {page === "campaign" && !campaignComplete && (
                 <>
                   <div className="chapter-bar">
                     <div className="chapter-emblem">
@@ -874,6 +915,7 @@ function App() {
                       </React.Fragment>
                     ))}
                   </div>
+                  {stage.mechanic && <p className="notice">{stage.name}: {stage.mechanic}</p>}
                   <div
                     className={
                       "arena " +
@@ -1010,6 +1052,8 @@ function App() {
                             <Hammer size={12} /> +
                             {rewards(battle.stage).forgeTokens} Forge Tokens · +
                             {rewards(battle.stage).emblems} Emblems
+                            {rewards(battle.stage).starStones > 0 &&
+                              ` · +${rewards(battle.stage).starStones} Star Stones`}
                             {battle.stage % 10 === 0
                               ? " · +10 Arena Tokens · +2 Scrolls"
                               : ""}
@@ -1298,15 +1342,14 @@ function App() {
                   ) : filter === "Enemies" ? (
                     <>
                       <p className="notice">
-                        Meet the Rift's troublemakers. Eight region bosses
-                        appear every tenth stage.
+                        Meet the Rift's troublemakers. Each of the {CAMPAIGN_STAGES / 10} regions has a boss on its tenth stage.
                       </p>
                       <div className="enemy-grid">
                         {ENEMIES.filter((h) =>
                           (h.name + " " + h.role + " " + h.element)
                             .toLowerCase()
                             .includes(heroQuery.toLowerCase()),
-                        ).map((h, i) => (
+                        ).map((h) => (
                           <div className="enemy-codex-card" key={h.id}>
                             <div className="enemy-art">
                               <FighterArt
@@ -1321,6 +1364,7 @@ function App() {
                               </span>
                               <h3>{h.name}</h3>
                               <p>{h.skill}</p>
+                              {h.desc && <p>{h.desc}</p>}
                               <span className="quiet">
                                 Base HP {fmt(h.hp)} · ATK {h.atk}
                               </span>
@@ -1502,7 +1546,8 @@ function App() {
                 </>
               )}
               {page === "forge" && (
-                <ShopForge save={save} heroes={HEROES} update={setSave} />
+                <ShopForge save={save} heroes={HEROES} update={setSave}
+                  tab={forgeTab} tier={forgeTier} navigate={go} />
               )}
               {page === "formation" && (
                 <>
@@ -1600,6 +1645,14 @@ function App() {
                       Formation changes take effect at the start of your next
                       battle.
                     </p>
+                  )}
+                  {slot !== null && save.squad[slot] && save.squad.length > 1 && (
+                    <button className="secondary-button" onClick={() => {
+                      setSave((s) => s.squad.length > 1 ? { ...s, squad: s.squad.filter((_, i) => i !== slot) } : s);
+                      go({ slot: null });
+                    }}>
+                      Move {heroById(save.squad[slot]).name} to reserves
+                    </button>
                   )}
                   <div className="hero-grid">
                     {owned.map((h) => heroCard(h))}
@@ -1817,7 +1870,8 @@ function App() {
           }}
         >
           <section
-            className={"modal " + (modal === "summon" ? "summon-modal" : "")}
+            className={"modal " + (modal === "summon" ? "summon-modal" : modal === "bounties" ? "bounty-modal" : "")}
+            ref={modal === "bounties" ? bountyDialog : null}
             role="dialog"
             aria-modal="true"
             aria-label={
@@ -1831,8 +1885,19 @@ function App() {
                       ? "Summon results"
                       : modal === "settings"
                         ? "Settings and save"
+                        : modal === "bounties"
+                          ? "AFK Bounty Board"
                         : "Summon rates"
             }
+            onKeyDown={modal === "bounties" ? (e) => {
+              if (e.key !== "Tab") return;
+              const controls = e.currentTarget.querySelectorAll("button:not(:disabled), select:not(:disabled)");
+              const first = controls[0], last = controls[controls.length - 1];
+              if ((e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {
+                e.preventDefault();
+                (e.shiftKey ? last : first).focus();
+              }
+            } : undefined}
           >
             <button
               className="modal-close icon-btn"
@@ -1890,6 +1955,13 @@ function App() {
                   in Settings before clearing browser data or switching devices.
                 </p>
               </>
+            ) : modal === "bounties" ? (
+              <BountyBoard
+                save={save}
+                heroes={HEROES}
+                update={setSave}
+                fighting={isBusy ? battle?.units.filter((u) => u.side === "ally").map((u) => u.id) || [] : []}
+              />
             ) : modal === "hero" && selected ? (
               (() => {
                 const h = selected,
@@ -1930,16 +2002,17 @@ function App() {
                     </div>
                     {h.lore && <p className="hero-lore">{h.lore}</p>}
                     <p className="basic-attack">
-                      <Swords size={14} /> Basic · {h.basic}{" "}
+                      <Swords size={14} /> {h.technique ? "Skill" : "Basic"} · {h.basic}{" "}
                       <span>Ultimate · {h.effect}</span>
                     </p>
+                    {h.techniqueDesc && <p className="hero-lore">{h.techniqueDesc}</p>}
                     <div className="skill-desc">
                       <Zap size={20} />
                       <div>
                         <strong>{h.skill}</strong>
                         <p>
                           {h.desc}
-                          {h.signature
+                          {h.signature && !h.technique
                             ? " Bonus: " +
                               {
                                 burn: "burns targets for 5 seconds.",
