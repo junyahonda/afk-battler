@@ -40,7 +40,9 @@ Progress is automatically stored under `everdawn-save-v1` in `localStorage`. Exp
 
 Save schema v2 keeps the same storage key and automatically migrates v1 saves without losing heroes, ascensions, levels, formation, relics, currencies, timestamps, or settings. First-time workshop supplies include four Common gear pieces, 5 Scrolls, 20 Emblems, 20 Arena Tokens and 40 Forge Tokens. The migration is idempotent; spent supplies and salvaged gear stay spent. Gear imports validate slots, instance identifiers, exclusive ownership, and enhancement caps. V2 exports need this version of the game or newer.
 
-Loot accrual uses a separately persisted claim timestamp so it cannot be collected twice. Offline campaign progression uses the last-seen timestamp and conservative power thresholds. Time is device-local; this single-player game does not attempt server-side clock-tamper prevention. Offline rewards mean progression while closed, not a promise the web page loads without an internet connection.
+Loot accrual uses a separately persisted claim timestamp so it cannot be collected twice. Offline campaign progression uses the last-seen timestamp and conservative power thresholds. Time is device-local; this single-player game does not attempt server-side clock-tamper prevention.
+
+Production builds install a versioned service worker that caches the app shell, scripts, styles, icon, and manifest. After the first completed online load, the game can reload without a connection. Portraits and environment art are cached when viewed; art not previously loaded may be unavailable offline, while vector heroes and gameplay remain available. Google Fonts are optional and fall back to local fonts. New deployments refresh the shell and retire old caches without touching saves. Android Back and Escape close dialogs or the formation picker before returning through previous tabs.
 
 ## Deployment
 

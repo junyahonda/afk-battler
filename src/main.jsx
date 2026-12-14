@@ -76,6 +76,7 @@ import {
 import "./style.css";
 import ShopForge, { EquipmentPicker } from "./ShopForge.jsx";
 import { VectorPortrait, HeroAccents, CombatEffects } from "./visuals.jsx";
+import { useGameHistory } from "./useGameHistory.js";
 
 const ICONS = { Grove: Leaf, Flame, Tide: Droplets, Void: Moon, Light: Sun };
 function Element({ name, size = 14 }) {
@@ -352,6 +353,16 @@ function App() {
     [offlineReport, setOfflineReport] = useState(boot.current),
     [help, setHelp] = useState(false),
     [storageError, setStorageError] = useState(false);
+  useGameHistory(
+    { page, modal, help, slot, selectedId: selected?.id || null },
+    (route) => {
+      setPage(route.page);
+      setModal(route.modal);
+      setHelp(route.help);
+      setSlot(route.slot);
+      setSelected(heroById(route.selectedId) || null);
+    },
+  );
   const sr = useRef(save),
     br = useRef(battle),
     rewarded = useRef(false),
@@ -2180,3 +2191,12 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")).render(<App />);
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .catch(() => {
+        // Storage-restricted/private modes can still play and export local saves.
+      });
+  });
+}

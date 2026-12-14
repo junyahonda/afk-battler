@@ -4229,3 +4229,59 @@ main {
     transition: none !important;
   }
 }
+
+/* Native-phone affordances also apply to wide, short landscape screens. */
+.page-footer,
+.page-footer > span:last-child {
+  color: #a6b8a8;
+}
+.reveal-card > .vector-portrait {
+  position: static;
+  width: 100%;
+  height: 145px;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+.sidebar {
+  max-height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sidebar > * {
+  flex-shrink: 0;
+}
+@media (max-width: 760px), (pointer: coarse), (max-height: 520px) {
+  button,
+  select,
+  input:not([type="file"]),
+  .icon-btn,
+  .mobile-nav button,
+  .text-button,
+  .settings-link {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .mobile-settings,
+  .modal-close,
+  .sound-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .mobile-nav button {
+    justify-content: center;
+  }
+}
+@media (max-height: 520px) and (min-width: 761px) {
+  .sidebar {
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+  .sidebar .journey-card,
+  .sidebar .local-state {
+    display: none;
+  }
+  .sidebar-bottom {
+    margin-top: 12px;
+  }
+}

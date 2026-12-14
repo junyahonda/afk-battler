@@ -1,0 +1,130 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+function worker() {
+  const listeners = {},
+    entries = new Map(),
+    deleted = [],
+    precached = [];
+  const key = (request) =>
+    typeof request === "string" ? request : request.url;
+  const cache = {
+    addAll: async (urls) => {
+      precached.push(...urls);
+    },
+    match: async (request) => entries.get(key(request)),
+    put: async (request, response) => {
+      entries.set(key(request), response);
+    },
+  };
+  let online = true,
+    fetches = 0,
+    claimed = false,
+    skipped = false;
+  const self = {
+    __CACHE_NAME__: "everdawn-shell-current",
+    __PRECACHE_MANIFEST__: ["/index.html", "/assets/game-v2.js"],
+    location: { origin: "https://afk.example" },
+    addEventListener: (name, fn) => {
+      listeners[name] = fn;
+    },
+    skipWaiting: async () => {
+      skipped = true;
+    },
+    clients: {
+      claim: async () => {
+        claimed = true;
+      },
+    },
+  };
+  vm.runInNewContext(
+    readFileSync(new URL("../src/service-worker.js", import.meta.url), "utf8"),
+    {
+      self,
+      URL,
+      Response,
+      caches: {
+        open: async () => cache,
+        keys: async () => [
+          "everdawn-shell-old",
+          "unrelated-data",
+          "everdawn-shell-current",
+        ],
+        delete: async (name) => {
+          deleted.push(name);
+        },
+      },
+      fetch: async () => {
+        fetches++;
+        if (!online) throw Error("offline");
+        return new Response("network");
+      },
+    },
+  );
+  const request = (path, mode = "cors", method = "GET") => {
+    let response;
+    listeners.fetch({
+      request: { url: new URL(path, self.location.origin).href, mode, method },
+      respondWith: (value) => {
+        response = value;
+      },
+    });
+    return response;
+  };
+  const lifecycle = async (name) => {
+    let pending;
+    listeners[name]({
+      waitUntil: (value) => {
+        pending = value;
+      },
+    });
+    await pending;
+  };
+  return {
+    entries,
+    request,
+    lifecycle,
+    precached,
+    deleted,
+    offline: () => {
+      online = false;
+    },
+    get fetches() {
+      return fetches;
+    },
+    get claimed() {
+      return claimed;
+    },
+    get skipped() {
+      return skipped;
+    },
+  };
+}
+test("offline installation precaches the shell and activation only deletes older app caches", async () => {
+  const w = worker();
+  await w.lifecycle("install");
+  assert.deepEqual(w.precached, ["/index.html", "/assets/game-v2.js"]);
+  assert.ok(w.skipped);
+  await w.lifecycle("activate");
+  assert.deepEqual(w.deleted, ["everdawn-shell-old"]);
+  assert.ok(w.claimed);
+});
+test("offline navigation uses cached HTML without converting missing assets into HTML", async () => {
+  const w = worker();
+  w.entries.set("/index.html", new Response("saved shell"));
+  w.offline();
+  assert.equal(await (await w.request("/", "navigate")).text(), "saved shell");
+  assert.equal((await w.request("/assets/missing.js")).type, "error");
+  assert.equal(w.request("https://fonts.example/font.woff2"), undefined);
+  assert.equal(w.request("/save", "cors", "POST"), undefined);
+});
+test("viewed artwork is cached and remains available without another network request", async () => {
+  const w = worker();
+  await w.request("/art/hero-0.webp");
+  assert.equal(w.fetches, 1);
+  w.offline();
+  assert.equal(await (await w.request("/art/hero-0.webp")).text(), "network");
+  assert.equal(w.fetches, 1);
+});
