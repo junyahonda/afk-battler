@@ -70,10 +70,12 @@ export function useGameHistory(route, restore) {
       window.history.back();
     } else if (
       prev &&
-      previousDialog &&
-      nextDialog &&
       next.page === prev.page &&
-      next.slot === prev.slot
+      ((previousDialog && nextDialog && next.slot === prev.slot) ||
+        (!previousDialog &&
+          !nextDialog &&
+          prev.slot !== null &&
+          next.slot !== null))
     ) {
       window.history.replaceState(
         { everdawn: next, depth: window.history.state?.depth || 0 },

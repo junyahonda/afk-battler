@@ -114,7 +114,7 @@ test("Settings to guide replaces only the dialog, and Close returns directly to 
 test("Back and Escape close Settings above a formation picker without cancelling its selection", () => {
   const app = appHistory();
   const formation = app.render({ page: "formation" });
-  const picker = app.render({ page: "heroes", slot: 2 });
+  const picker = app.render({ slot: 2 });
   app.render({ modal: "settings" });
   assert.deepEqual(app.back(), picker);
   app.render({ modal: "settings" });
@@ -135,4 +135,17 @@ test("tab history and repeated dialog close/reopen do not leave stale entries", 
     assert.deepEqual(app.render({ modal: null, selectedId: null }), heroes);
   }
   assert.deepEqual(app.back(), base);
+});
+
+test("switching formation positions replaces the picker so cancelling or assigning fully dismisses it", () => {
+  const app = appHistory();
+  const formation = app.render({ page: "formation" });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    app.render({ slot: 0 });
+    app.render({ slot: 3 });
+    app.render({ slot: 1 });
+    assert.deepEqual(app.render({ slot: null }), formation);
+    assert.equal(app.render({ modal: "hero", selectedId: "aurel" }).slot, null);
+    assert.deepEqual(app.back(), formation);
+  }
 });
