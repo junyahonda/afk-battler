@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 // Keep each tab, dialog and formation picker inside the browser's Back stack.
-// Replacing a dialog (e.g. Settings -> guide) keeps one dismissible layer.
+// Writes happen in layout effects, and callers can use the returned writer to
+// push a dialog synchronously inside the same input event that opens it.
 export function useGameHistory(route, restore) {
   const current = useRef(route),
     restoreRef = useRef(restore),
@@ -10,7 +11,51 @@ export function useGameHistory(route, restore) {
   current.current = route;
   restoreRef.current = restore;
   const signature = JSON.stringify(route);
-  useEffect(() => {
+
+  const writeRoute = (next) => {
+    const nextSignature = JSON.stringify(next);
+    if (popped.current === nextSignature) {
+      popped.current = null;
+      return false;
+    }
+    const prev = previous.current;
+    if (JSON.stringify(prev) === nextSignature) return false;
+    previous.current = next;
+    const previousDialog = prev && (prev.modal || prev.help),
+      nextDialog = next.modal || next.help;
+    const closedLayer =
+      prev &&
+      next.page === prev.page &&
+      ((previousDialog && !nextDialog && next.slot === prev.slot) ||
+        (!previousDialog &&
+          !nextDialog &&
+          prev.slot !== null &&
+          next.slot === null));
+    if (closedLayer && window.history.state?.depth > 0) {
+      window.history.back();
+    } else if (
+      prev &&
+      next.page === prev.page &&
+      ((previousDialog && nextDialog && next.slot === prev.slot) ||
+        (!previousDialog &&
+          !nextDialog &&
+          prev.slot !== null &&
+          next.slot !== null))
+    ) {
+      window.history.replaceState(
+        { everdawn: next, depth: window.history.state?.depth || 0 },
+        "",
+      );
+    } else {
+      window.history.pushState(
+        { everdawn: next, depth: (window.history.state?.depth || 0) + 1 },
+        "",
+      );
+    }
+    return true;
+  };
+
+  useLayoutEffect(() => {
     const base = {
       page: "campaign",
       modal: null,
@@ -47,45 +92,10 @@ export function useGameHistory(route, restore) {
       window.removeEventListener("keydown", onKey);
     };
   }, []);
-  useEffect(() => {
-    const next = current.current,
-      prev = previous.current;
-    if (popped.current === signature) {
-      popped.current = null;
-      return;
-    }
-    if (JSON.stringify(prev) === signature) return;
-    previous.current = next;
-    const previousDialog = prev && (prev.modal || prev.help),
-      nextDialog = next.modal || next.help;
-    const closedLayer =
-      prev &&
-      next.page === prev.page &&
-      ((previousDialog && !nextDialog && next.slot === prev.slot) ||
-        (!previousDialog &&
-          !nextDialog &&
-          prev.slot !== null &&
-          next.slot === null));
-    if (closedLayer && window.history.state?.depth > 0) {
-      window.history.back();
-    } else if (
-      prev &&
-      next.page === prev.page &&
-      ((previousDialog && nextDialog && next.slot === prev.slot) ||
-        (!previousDialog &&
-          !nextDialog &&
-          prev.slot !== null &&
-          next.slot !== null))
-    ) {
-      window.history.replaceState(
-        { everdawn: next, depth: window.history.state?.depth || 0 },
-        "",
-      );
-    } else {
-      window.history.pushState(
-        { everdawn: next, depth: (window.history.state?.depth || 0) + 1 },
-        "",
-      );
-    }
+
+  useLayoutEffect(() => {
+    writeRoute(current.current);
   }, [signature]);
+
+  return writeRoute;
 }
