@@ -4257,13 +4257,10 @@ main {
   flex-shrink: 0;
 }
 @media (max-width: 760px), (pointer: coarse), (max-height: 520px) {
-  button,
-  select,
-  input:not([type="file"]),
-  .icon-btn,
-  .mobile-nav button,
-  .text-button,
-  .settings-link {
+  /* Keep the accessibility floor above component-specific compact sizes. */
+  #root button,
+  #root select,
+  #root input:not([type="file"]) {
     min-height: 44px;
     min-width: 44px;
   }
