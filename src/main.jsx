@@ -404,11 +404,15 @@ function App() {
       try {
         // A queued storage event can be older than the actual current disk save.
         const next = cleanSave(JSON.parse(localStorage.getItem(SAVE_KEY)));
-        if (sameProgress(next, sr.current)) return;
+        const changed = !sameProgress(next, sr.current);
+        // Presence must still advance in hidden tabs, without canceling combat.
+        next.lastSeen = Math.max(next.lastSeen, sr.current.lastSeen);
         sr.current = next;
         setSave(next);
-        setRunning(false);
-        setBattle(null);
+        if (changed) {
+          setRunning(false);
+          setBattle(null);
+        }
       } catch {}
     };
     window.addEventListener("storage", sync);
