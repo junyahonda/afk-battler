@@ -50,6 +50,7 @@ import {
   fmt,
   freshSave,
   cleanSave,
+  sameProgress,
   stats,
   squadPower,
   synergy,
@@ -401,7 +402,9 @@ function App() {
     const sync = (e) => {
       if (e.key !== SAVE_KEY || !e.newValue) return;
       try {
-        const next = cleanSave(JSON.parse(e.newValue));
+        // A queued storage event can be older than the actual current disk save.
+        const next = cleanSave(JSON.parse(localStorage.getItem(SAVE_KEY)));
+        if (sameProgress(next, sr.current)) return;
         sr.current = next;
         setSave(next);
         setRunning(false);

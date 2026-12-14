@@ -6,6 +6,7 @@ import {
   RELICS,
   freshSave,
   cleanSave,
+  sameProgress,
   summon,
   levelUp,
   levelCost,
@@ -31,6 +32,13 @@ test("60 unique complete heroes, 24 enemies and 12 relics", () => {
     assert.ok(h.hp > 0 && h.atk > 0 && h.skill && h.role && h.element);
     assert.ok(Number.isInteger(h.art));
   }
+});
+test("presence heartbeats do not change progress but currency and recruits do", () => {
+  const s = freshSave();
+  assert.ok(sameProgress(s, { ...s, lastSeen: s.lastSeen + 1000 }));
+  assert.ok(!sameProgress(s, { ...s, gems: s.gems - 300 }));
+  const r = summon(s, 1, () => 0.01);
+  assert.ok(!sameProgress(s, r.save));
 });
 test("single and ten pulls charge correctly; duplicates grant copies", () => {
   const s = freshSave();

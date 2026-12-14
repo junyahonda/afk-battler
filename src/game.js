@@ -274,6 +274,14 @@ export function cleanSave(raw, now = Date.now()) {
   s.speed = [1, 2, 3].includes(raw.speed) ? raw.speed : 1;
   return s;
 }
+// Ignore presence-only timestamps when deciding whether another tab changed gameplay.
+export function sameProgress(a, b) {
+  const fingerprint = (s) =>
+    JSON.stringify(cleanSave(s), (key, value) =>
+      key === "lastSeen" ? undefined : value,
+    );
+  return fingerprint(a) === fingerprint(b);
+}
 export function stats(h, owned = { level: 1, stars: 1 }) {
   const mult = (1 + (owned.level - 1) * 0.105) * (1 + (owned.stars - 1) * 0.28),
     r = RELICS.find((r) => r.id === owned.relic),
