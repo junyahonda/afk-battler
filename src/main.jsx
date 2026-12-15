@@ -645,9 +645,10 @@ function App() {
     owned = HEROES.filter((h) => save.heroes[h.id]),
     earned = loot(save),
     activeBattle = battle || (mode ? makeBattle(save, mode) : null),
-    fighting = battle && !battle.result
-      ? battle.units.filter((u) => u.side === "ally").map((u) => u.id)
+    activeCombatants = currentBattle && !currentBattle.result
+      ? currentBattle.units.filter((u) => u.side === "ally").map((u) => u.id)
       : null,
+    fighting = battle ? activeCombatants : null,
     isBusy = Boolean(currentBattle && !currentBattle.result),
     otherBattle = isBusy && currentBattle.mode !== mode,
     fightStage = activeBattle?.mode === "campaign" ? stageInfo(activeBattle.stage) : null,
@@ -2009,7 +2010,7 @@ function App() {
                 save={save}
                 heroes={HEROES}
                 update={setSave}
-                fighting={fighting || []}
+                fighting={activeCombatants || []}
               />
             ) : modal === "hero" && selected ? (
               (() => {
