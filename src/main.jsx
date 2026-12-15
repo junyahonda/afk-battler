@@ -1168,7 +1168,7 @@ function App() {
                           ? changePage(currentBattle.mode)
                           : battle && !battle.result
                           ? setRunning(!running)
-                          : startBattle(mode, battle?.result === "defeat" && battle.defend)
+                          : startBattle(mode)
                       }
                     >
                       {running && !otherBattle ? <Pause size={17} /> : <Swords size={17} />}{" "}
@@ -1178,9 +1178,11 @@ function App() {
                         ? "Pause battle"
                         : battle && !battle.result
                           ? "Resume battle"
-                          : battle?.result === "defeat"
-                            ? "Try again"
-                            : mode === "tower" ? "Climb floor" : mode === "arena" ? "Find match" : "Begin battle"}
+                          : mode === "arena"
+                            ? "Find match"
+                            : battle?.result === "defeat"
+                              ? "Try again"
+                              : mode === "tower" ? "Climb floor" : "Begin battle"}
                       <ChevronRight size={16} />
                     </button>
                   </div>
