@@ -30,6 +30,7 @@ export default defineConfig({
           "/index.html",
           "/icon.svg",
           "/manifest.webmanifest",
+          "/art/evergreen-sanctum.webp",
           ...heroArtPrecache(),
           ...assets,
         ];

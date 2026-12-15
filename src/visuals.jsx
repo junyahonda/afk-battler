@@ -345,7 +345,21 @@ export function CombatEffects({ battle }) {
                     strokeWidth="1.4"
                   />
                 )}
-                {e.ultimate && (
+                {a.fx?.spokes && (e.ultimate || e.technique) && (
+                  <g transform={`rotate(${a.fx.rotation})`}>
+                    <path
+                      className="fx-sparks"
+                      d={Array.from({ length: a.fx.spokes }, (_, i) => {
+                        const theta = i * Math.PI * 2 / a.fx.spokes;
+                        const point = (radius, bend = 0) =>
+                          `${Math.cos(theta + bend) * radius} ${Math.sin(theta + bend) * radius}`;
+                        return `M${point(8)}Q${point(14, 0.15)} ${point(e.ultimate ? 18 : 14, 0.3)}`;
+                      }).join("")}
+                      strokeWidth="1.2"
+                    />
+                  </g>
+                )}
+                {e.ultimate && !a.fx?.spokes && (
                   <path
                     className="fx-sparks"
                     d="M0-12V-8M0 8V12M-12 0H-8M8 0H12M-9-9-6-6M6 6 9 9M-9 9-6 6M6-6 9-9"

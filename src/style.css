@@ -4376,6 +4376,132 @@ main {
   color: #bccab5;
   opacity: 1;
 }
+.mode-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.mode-nav button,
+.mode-panel .secondary-button,
+.mode-panel select {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #657965;
+  border-radius: 8px;
+  background: #20362c;
+  color: #f3e8cb;
+  white-space: normal;
+}
+.mode-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 0 1 auto;
+  font-weight: 600;
+}
+.mode-nav button[aria-current] {
+  background: #e5cc91;
+  border-color: #e5cc91;
+  color: #19271f;
+}
+.mode-nav button:not([aria-current]):hover,
+.mode-panel button:not(:disabled):hover {
+  background: #354d3d;
+  color: #fff2d3;
+}
+.mode-nav button:focus-visible,
+.mode-panel :is(button, select, summary):focus-visible {
+  outline: 2px solid #f8d99c;
+  outline-offset: 2px;
+}
+.arena-nav {
+  padding-left: 10px;
+  border-left: 2px solid #8b9b80;
+}
+.mode-panel {
+  min-width: 0;
+  margin-bottom: 16px;
+  padding: clamp(13px, 3vw, 22px);
+  border: 1px solid #657965;
+  border-radius: 12px;
+  color: #d0dfcc;
+  background: #172b22;
+}
+.mode-panel :is(h2, h3, strong, summary) {
+  color: #fff0cb;
+}
+.mode-panel h2 {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.mode-panel p {
+  margin: 6px 0;
+  line-height: 1.55;
+}
+.mode-panel-heading,
+.mode-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.mode-panel-heading {
+  justify-content: space-between;
+}
+.mode-actions {
+  margin-top: 12px;
+}
+.mode-badge {
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #304439;
+}
+.mode-grid,
+.defense-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 10px;
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+}
+.mode-card,
+.defense-slots label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+.mode-card {
+  padding: 12px;
+  border: 1px solid #657965;
+  border-radius: 9px;
+  background: #20362c;
+}
+.mode-card .portrait {
+  width: 72px;
+  height: 90px;
+  border-radius: 6px;
+}
+.mode-card button {
+  margin-top: auto;
+}
+.mode-panel button:disabled,
+.mode-panel select:disabled {
+  background: #27362b;
+  color: #bfcab9;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.rank-rewards summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+}
 @media (max-width: 700px) {
   .page-heading {
     display: grid;
@@ -4394,5 +4520,14 @@ main {
   }
   .bounty-contracts {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 420px) {
+  .mode-nav button {
+    flex: 1 0 auto;
+    padding-inline: 8px;
+  }
+  .mode-nav button > svg {
+    display: none;
   }
 }

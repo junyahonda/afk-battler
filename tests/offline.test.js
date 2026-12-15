@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
-import { heroArtPrecache } from "../vite.config.js";
+import config, { heroArtPrecache } from "../vite.config.js";
 
 function worker() {
   const listeners = {},
@@ -128,6 +128,16 @@ test("production precache includes every hero portrait, including Nyx and the st
   assert.equal(new Set(precache).size, files.length);
   for (const index of [0, 1, 2, 3, 4, 5])
     assert.ok(precache.includes(`/art/hero-${index}.webp`));
+});
+
+test("the production shell precaches battlefield artwork before the first offline reload", () => {
+  let worker;
+  config.plugins[0].generateBundle.call({
+    emitFile: (asset) => { worker = asset.source; },
+  }, {}, {});
+  const manifest = JSON.parse(/^self\.__PRECACHE_MANIFEST__=(.+);$/m.exec(worker)[1]);
+  assert.ok(manifest.includes("/art/evergreen-sanctum.webp"));
+  assert.ok(heroArtPrecache().every((path) => manifest.includes(path)));
 });
 
 test("offline installation precaches the shell and activation only deletes older app caches", async () => {
