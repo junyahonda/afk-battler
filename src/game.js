@@ -1,14 +1,17 @@
 import { EXPANSION, ENEMIES, RELICS } from "./roster.js";
 import { MULTIVERSE, CHAPTERS, combatEffect } from "./multiverse.js";
 import { WAVE3_HEROES, WAVE3_CHAPTERS } from "./wave3.js";
+import { WAVE4_HEROES } from "./wave4.js";
 import { GEAR_SLOTS, gearById, starterGear, gearStats, equippedSets } from "./gear.js";
 import { cleanBounties, isDispatched } from "./bounties.js";
+import { arenaOpponent, cleanModes, freshModes, towerFloor } from "./modes.js";
 export { ENEMIES, RELICS };
 const LEGACY_SAVE_KEY = "everdawn-save-v1";
-export const SAVE_KEY = "everdawn-save-v3";
+export const SAVE_KEY = "everdawn-save-v4";
 export function loadSave(storage, now = Date.now()) {
   return cleanSave(
-    JSON.parse(storage.getItem(SAVE_KEY) ?? storage.getItem(LEGACY_SAVE_KEY)),
+    JSON.parse(storage.getItem(SAVE_KEY) ?? storage.getItem("everdawn-save-v3") ??
+      storage.getItem(LEGACY_SAVE_KEY)),
     now,
   );
 }
@@ -203,6 +206,7 @@ export const HEROES = [
   ...EXPANSION,
   ...MULTIVERSE,
   ...WAVE3_HEROES,
+  ...WAVE4_HEROES,
 ].map((h, i) => ({
   ...h,
   universe: h.universe || (i < 12 ? "Everdawn" : "Rift Classics"),
@@ -219,7 +223,8 @@ export const fmt = (n) =>
       : Math.floor(n).toLocaleString();
 export function freshSave(now = Date.now()) {
   return {
-    version: 3,
+    version: 4,
+    ...freshModes(),
     gold: 18000,
     gems: 5400,
     essence: 1600,
@@ -254,7 +259,7 @@ export function freshSave(now = Date.now()) {
 export function cleanSave(raw, now = Date.now()) {
   if (
     !raw ||
-    ![1, 2, 3].includes(raw.version) ||
+    ![1, 2, 3, 4].includes(raw.version) ||
     !raw.heroes ||
     typeof raw.heroes !== "object"
   )
@@ -343,6 +348,7 @@ export function cleanSave(raw, now = Date.now()) {
   trimFormation(s.squad);
   if (!s.squad.length) s.squad = ["aurel"];
   s.bounties = cleanBounties(raw.bounties, s, now);
+  if (raw.version === 4) Object.assign(s, cleanModes(raw, s, now));
   for (const k of ["lastSeen", "lastClaim"])
     s[k] = Math.min(now, num(raw[k], now, Number.MAX_SAFE_INTEGER));
   s.lastDaily = typeof raw.lastDaily === "string" ? raw.lastDaily : "";
@@ -528,7 +534,7 @@ export function summon(
   return { save: next, results };
 }
 export const CAMPAIGN_STAGES = (CHAPTERS.length + WAVE3_CHAPTERS.length) * 10;
-const chapterBosses = ENEMIES.filter((e) => e.boss);
+const chapterBosses = ENEMIES.filter((e) => e.boss && !e.theme);
 export function stageInfo(stage) {
   stage = Math.min(stage, CAMPAIGN_STAGES);
   const chapter = Math.floor((stage - 1) / 10) + 1,
@@ -665,10 +671,13 @@ export function daily(s, now = Date.now()) {
         forgeTokens: s.forgeTokens + 10,
       };
 }
-export function makeBattle(s) {
-  if (!s.squad.length || s.stage > CAMPAIGN_STAGES) return null;
-  const bonus = synergy(s).some(([, n]) => n >= 3) ? 1.15 : 1;
-  const allies = s.squad.map((id, i) => {
+export function makeBattle(s, mode = "campaign", defend = false) {
+  if (mode === "campaign" && s.stage > CAMPAIGN_STAGES) return null;
+  const squad = mode === "arena" && defend
+    ? s.arena.defense.map((id) => id && !isDispatched(s, id) ? id : null)
+    : s.squad;
+  const bonus = synergy({ ...s, squad }).some(([, n]) => n >= 3) ? 1.15 : 1;
+  const allies = squad.map((id, i) => {
     if (!id) return null;
     const h = heroById(id),
       st = stats(h, s.heroes[id], s.gear);
@@ -685,19 +694,23 @@ export function makeBattle(s) {
       pose: "idle",
     };
   }).filter(Boolean);
-  const boss = s.stage % 10 === 0,
-    mult = 0.72 * stageScale(s.stage),
-    chapter = Math.floor((s.stage - 1) / 10) + 1,
-    wave = WAVE3_CHAPTERS[chapter - CHAPTERS.length - 1],
-    regional = wave && ENEMIES.filter((e) => e.chapter === chapter && !e.boss),
-    legacyEnemies = ENEMIES.filter((e) => !e.boss && !e.chapter);
-  const enemies = Array.from({ length: boss ? 3 : 5 }, (_, i) => {
-    const big = boss && i === 0,
-      pool = regional || legacyEnemies.slice(chapter <= 4 ? 0 : 20),
-      h = big
-        ? wave ? chapterBosses.find((e) => e.id === wave.boss) : chapterBosses[chapter - 1]
-        : pool[((s.stage - 1) * 3 + i) % pool.length],
-      hp = Math.round(h.hp * mult * (big ? 3.4 : 0.78));
+  if (!allies.length) return null;
+  let encounter, state;
+  if (mode === "tower") {
+    const floor = s.tower.best + 1;
+    encounter = towerFloor(floor);
+    state = { mode, floor, name: encounter.name, boss: Boolean(encounter.boss) };
+  } else if (mode === "arena") {
+    encounter = arenaOpponent(s.arena);
+    state = { mode, name: encounter.name, tier: encounter.tier.name,
+      match: s.arena.matches, rating: s.arena.rating, defend };
+  } else {
+    encounter = campaignEncounter(s.stage);
+    state = { mode: "campaign", stage: s.stage };
+  }
+  const enemies = encounter.enemies.map((h, i) => {
+    const big = Boolean(h.boss), mult = encounter.scale;
+    const hp = Math.round(h.hp * mult * (big ? (state.floor % 10 === 0 ? 4 : 3.4) : 0.78));
     return {
       ...h,
       id: "enemy-" + i,
@@ -714,13 +727,22 @@ export function makeBattle(s) {
       boss: big,
     };
   });
+  return { ...state, units: [...allies, ...enemies], elapsed: 0, events: [], serial: 0, result: null };
+}
+function campaignEncounter(stage) {
+  const boss = stage % 10 === 0,
+    chapter = Math.floor((stage - 1) / 10) + 1,
+    wave = WAVE3_CHAPTERS[chapter - CHAPTERS.length - 1],
+    regional = wave && ENEMIES.filter((e) => e.chapter === chapter && !e.boss),
+    legacyEnemies = ENEMIES.filter((e) => !e.boss && !e.chapter && !e.theme);
+  const pool = regional || legacyEnemies.slice(chapter <= 4 ? 0 : 20);
   return {
-    stage: s.stage,
-    units: [...allies, ...enemies],
-    elapsed: 0,
-    events: [],
-    serial: 0,
-    result: null,
+    scale: 0.72 * stageScale(stage),
+    enemies: Array.from({ length: boss ? 3 : 5 }, (_, i) =>
+      boss && i === 0
+        ? wave ? chapterBosses.find((e) => e.id === wave.boss) : chapterBosses[chapter - 1]
+        : pool[((stage - 1) * 3 + i) % pool.length],
+    ),
   };
 }
 export function tickBattle(
@@ -777,7 +799,8 @@ export function tickBattle(
     const ult =
       u.energy >= 100 && (u.side === "enemy" || auto || manual === u.id);
     if (u.cooldown > 0 && !ult) continue;
-    const technique = !ult && u.technique && ((u.attacks = (u.attacks || 0) + 1) % 3 === 0);
+    const technique = !ult && u.technique &&
+      ((u.attacks = (u.attacks || 0) + 1) % (u.cadence || 3) === 0);
     u.cooldown = u.role === "Assassin" ? 1.05 : 1.5;
     u.pose = ult ? "ultimate" : "attack";
     u.poseUntil = n.elapsed + (ult ? 0.65 : 0.4);
@@ -818,14 +841,15 @@ export function tickBattle(
       for (const t of friends) {
         const heal = Math.round(u.atk * (u.ultimatePower || 4.2));
         t.hp = Math.min(t.maxHp, t.hp + heal);
-        if (u.ultimatePower && t !== u) t.energy = Math.min(100, t.energy + 6);
+        if (u.ultimatePower && t !== u)
+          t.energy = Math.min(100, t.energy + (u.recharge || 6));
         emit("heal", t, "+" + heal, "#8ce8a9");
         effect(u, t, true);
       }
       continue;
     }
     if (ult && u.role === "Tank") {
-      u.shield += u.maxHp * 0.35;
+      u.shield += u.maxHp * ((u.shieldPercent || 35) / 100);
       emit("status", u, "SHIELD", u.color);
       effect(u, u, true);
     }

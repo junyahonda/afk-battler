@@ -59,7 +59,7 @@ test("v1 migration preserves progress, recruits and relics and grants the worksh
   old.heroes.aurel.level = 24;
   old.heroes.aurel.relic = "dawnblade";
   const migrated = cleanSave(old, 1000);
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 4);
   assert.equal(migrated.stage, 28);
   assert.equal(migrated.gold, 8765);
   assert.equal(migrated.dust, 777);
@@ -80,7 +80,7 @@ test("all universes have viable rarity pools; new cast has distinct stats and ul
         HEROES.some((h) => h.universe === universe && h.rarity === rarity),
         `${universe}: ${rarity}`,
       );
-  for (const [cast, length] of [[HEROES.slice(60, 132), 72], [HEROES.slice(132), 84]]) {
+  for (const [cast, length] of [[HEROES.slice(60, 132), 72], [HEROES.slice(132, 216), 84]]) {
     assert.equal(new Set(cast.map((h) => h.skill)).size, length);
     assert.equal(new Set(cast.map((h) => `${h.hp}-${h.atk}`)).size, length);
     assert.ok(new Set(cast.map((h) => h.effect)).size >= 10);
@@ -216,7 +216,7 @@ test("boss currencies and AFK forge tokens cannot be collected twice", () => {
 });
 test("twelve chapters select matching bosses; added enemies are actually fought", () => {
   assert.equal(CAMPAIGN_STAGES, 120);
-  assert.equal(ENEMIES.filter((e) => e.boss).length, 12);
+  assert.equal(ENEMIES.filter((e) => e.boss && !e.theme).length, 12);
   const regions = new Set(),
     bosses = new Set(),
     encountered = new Set();
@@ -235,7 +235,7 @@ test("twelve chapters select matching bosses; added enemies are actually fought"
   }
   assert.equal(regions.size, 12);
   assert.equal(bosses.size, 12);
-  for (const e of ENEMIES.slice(24)) assert.ok(encountered.has(e.name), e.name);
+  for (const e of ENEMIES.slice(24).filter((e) => !e.theme)) assert.ok(encountered.has(e.name), e.name);
 });
 test("every new hero can execute a finite-health ultimate with a source-target visual effect", () => {
   for (const h of HEROES.slice(60)) {
@@ -260,7 +260,7 @@ test("cross-tab fingerprints see gear and currency changes", () => {
   assert.ok(!sameProgress(s, buyOffer(s, "scroll")));
 });
 test("Wave 3 adds three offline-safe heroes per requested universe and a real third-hit skill", () => {
-  const cast = HEROES.slice(132);
+  const cast = HEROES.slice(132, 216);
   assert.equal(new Set(cast.map((h) => h.universe)).size, 28);
   assert.equal(new Set(cast.map((h) => h.technique)).size, cast.length);
   for (const h of cast) {
@@ -332,11 +332,11 @@ test("two- and four-piece sets stack, transfer, and affect battle stats", () => 
   assert.equal(equippedSets(s.heroes.aurel.equipment, s.gear)[0].pieces, 3);
   assert.equal(getStats().atk, unarmed.atk + bonuses.atk - gearStats(s.gear[0]).atk);
 });
-test("v2 migration preserves armory and progress, and v3 rejects invalid bounty assignments", () => {
+test("v2 migration preserves armory and progress, and v4 rejects invalid bounty assignments", () => {
   const s = equipGear(freshSave(1000), "aurel", "Weapon", "starter-0");
   const { bounties, starStones, bountySeals, ...old } = s;
   const migrated = cleanSave({ ...old, version: 2, cleared: 82 }, 1000);
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 4);
   assert.equal(migrated.stage, 83);
   assert.equal(migrated.starStones, 0);
   assert.equal(migrated.bountySeals, 0);
@@ -351,7 +351,7 @@ test("v2 migration preserves armory and progress, and v3 rejects invalid bounty 
   hostile.squad = ["aurel"];
   assert.deepEqual(cleanSave(hostile, 1000).bounties, {});
 });
-test("a legacy tab cannot replace an existing v3 save on reload", () => {
+test("a legacy tab cannot replace an existing v4 save on reload", () => {
   const storage = new Map([["everdawn-save-v1", JSON.stringify({
     ...freshSave(1000), version: 2, gold: 123,
   })]]);

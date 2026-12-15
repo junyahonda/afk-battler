@@ -5,7 +5,7 @@ A mobile-first, local-save AFK auto-battler at **https://afk.junyahonda.com**. N
 ## Play
 
 - Start a campaign battle. Attacks and (by default) ultimates are automatic. Tap Auto to switch to manual ultimates, then tap a charged hero. Speed cycles through 1×, 2×, and 3×.
-- Recruit from 216 original fantasy and playful pop-culture-parody heroes with distinct portraits, roles, elements, stats, signature abilities, and combat motifs. The enemy codex contains 68 regular enemies and 12 chapter bosses across 120 campaign stages. Wave 3 heroes use a signature skill on every third basic attack, alongside their charged ultimate.
+- Recruit from 308 original fantasy and pop-culture-parody heroes with distinct portraits, roles, elements, stats, signature abilities, and combat effects. The codex contains 112 enemies across the 120-stage Campaign and Rift Tower. Wave 4 heroes use signature skills on every second, third, or fourth basic attack, alongside their charged ultimate.
 - Summon for 300 Moonstones, or 2,700 for ten. Rates: Rare 72%, Epic 24%, Legendary 4%. The 50th pull since the last Legendary is guaranteed Legendary. Duplicates become ascension copies.
 - Upgrade heroes with gold and essence; ascend with duplicate copies. Deploy three of one element for +15% squad attack. Formation changes apply to the next battle.
 - Discover one of 12 relics every third stage. Duplicate relics become Stardust. Equip relics through hero details and upgrade them in Heroes → Relics. Gold and Stardust are consumed by forging.
@@ -15,6 +15,8 @@ A mobile-first, local-save AFK auto-battler at **https://afk.junyahonda.com**. N
 - Visit Shop / Forge to craft and enhance four slots of Common through Celestial equipment. Equip two or four pieces from the same set to unlock cumulative stat bonuses. Mythic gear costs Forge Tokens and Star Stones; Celestial gear also requires Bounty Seals. Unequipped gear can be salvaged; the armory holds 200 pieces.
 - Open the AFK Bounty Board from Campaign or AFK rewards. Dispatch reserve heroes on one-, four-, or eight-hour contracts to earn Star Stones, Bounty Seals, and bonus gear or Forge Tokens. Contracts continue while offline; claim a completed contract to return that hero to the reserve roster. Wave 3 bosses also award Star Stones.
 - Chapter bosses award Arena Tokens and Scrolls. Every victory gives Forge Tokens and Faction Emblems; AFK chests also give Forge Tokens. Trade Arena Tokens, Gold, or Moonstones for useful supplies in the Shop. Relic Dust is the existing Stardust currency with a clearer name; its balance is preserved.
+- Open Battle → Rift Tower to fight increasingly tough themed squads and track your personal best. Every fifth floor is a boss milestone with Diamonds (credited to the existing Moonstone wallet), Summon Scrolls, Star Stones, and Mythic gear. Every tenth floor upgrades the rewards to Celestial gear. Gear earned with a full armory stays claimable in Rift Tower.
+- Open Battle → AFK Arena to fight themed AI squads from Bronze through Legend. Set and field a separate defense squad, claim UTC daily supplies and one-time rank rewards, and exchange Arena Tokens for recruits, Faction Emblems, and Mythic gear in the Arena Shop. The ladder is local and does not use accounts or match with other players.
 
 ## Local development
 
@@ -37,13 +39,13 @@ The app uses React, Vite, Lucide icons, original generated portrait/environment 
 
 ## Saves and offline behavior
 
-Progress is automatically stored under `everdawn-save-v3` in `localStorage`. The game reads the legacy key only if no new save exists, so tabs running an older release cannot overwrite migrated progress. Export/import a validated JSON backup from Settings to move devices. Clearing browser site data deletes the local save. If storage cannot be written, a warning asks the player to export.
+Progress is automatically stored under `everdawn-save-v4` in `localStorage`. The game only falls back to older keys if no v4 save exists, so tabs running an older release cannot overwrite migrated progress. Export/import a validated JSON backup from Settings to move devices. Clearing browser site data deletes the local save. If storage cannot be written, a warning asks the player to export.
 
-Save schema v3 automatically migrates v1 and v2 saves without losing heroes, ascensions, levels, formation, relics, currencies, timestamps, settings, or existing gear. Bounty balances and contracts start empty. The migration is idempotent; spent supplies and salvaged gear stay spent. Imports validate gear slots, instance identifiers, exclusive ownership, enhancement caps, and bounty assignments. V3 exports need this version of the game or newer.
+Save schema v4 automatically migrates v1–v3 saves without losing heroes, ascensions, levels, formation, relics, currencies, timestamps, settings, existing gear, or bounty contracts. Tower and Arena start at floor 1 and Bronze for migrated saves. The migration is idempotent; spent supplies and salvaged gear stay spent. Imports validate gear, bounty assignments, Tower progress, and Arena lineups and rewards. V4 exports need this version of the game or newer.
 
 Loot accrual uses a separately persisted claim timestamp so it cannot be collected twice. Offline campaign progression uses the last-seen timestamp and conservative power thresholds. Returning players see a welcome banner and tap to open their rewards; dialogs only open after interaction so Android Chrome can dismiss them with Back. Time is device-local; this single-player game does not attempt server-side clock-tamper prevention.
 
-Production builds install a versioned service worker that precaches the app shell, scripts, styles, icon, manifest, and every raster hero portrait. Wave 3 portraits render as inline SVG, so they never need a network request. After the first completed online load, the game can reload without a connection. Google Fonts are optional and fall back to local fonts. New deployments refresh the shell and retire old caches without touching saves. Android Back and Escape close dialogs or the formation picker before returning through previous tabs.
+Production builds install a versioned service worker that precaches the app shell, scripts, styles, icon, manifest, and every raster hero portrait. Wave 4 portraits render as inline SVG, so they never need a network request. After the first completed online load, the game can reload without a connection. Google Fonts are optional and fall back to local fonts. New deployments refresh the shell and retire old caches without touching saves. Android Back and Escape close dialogs or the formation picker before returning through previous tabs.
 
 ## Deployment
 

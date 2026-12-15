@@ -28,7 +28,7 @@ export const CURRENCIES = {
   arenaTokens: {
     name: "Arena Tokens",
     symbol: "♜",
-    source: "Chapter boss victories",
+    source: "Arena matches and rewards, and chapter boss victories",
   },
   forgeTokens: {
     name: "Forge Tokens",

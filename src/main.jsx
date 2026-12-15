@@ -82,6 +82,10 @@ import BountyBoard from "./BountyBoard.jsx";
 import { isDispatched } from "./bounties.js";
 import { VectorPortrait, HeroAccents, CombatEffects } from "./visuals.jsx";
 import { useGameHistory } from "./useGameHistory.js";
+import {
+  ArenaDefense, ArenaPanel, ArenaShop, BattleModeNav, TowerPanel, isBattlePage, rewardSummary,
+} from "./BattleModes.jsx";
+import { arenaMatchRewards, settleArena, settleTower, towerRewards } from "./modes.js";
 
 const ICONS = { Grove: Leaf, Flame, Tide: Droplets, Void: Moon, Light: Sun };
 function Element({ name, size = 14 }) {
@@ -407,7 +411,7 @@ function App() {
     [page, setPage] = useState("campaign"),
     [forgeTab, setForgeTab] = useState("Forge"),
     [forgeTier, setForgeTier] = useState("Common"),
-    [battle, setBattle] = useState(null),
+    [currentBattle, setBattle] = useState(null),
     [running, setRunning] = useState(false),
     [visible, setVisible] = useState(!document.hidden),
     [modal, setModal] = useState(null),
@@ -440,7 +444,6 @@ function App() {
     applyRoute(next);
   };
   const sr = useRef(save),
-    br = useRef(battle),
     rewarded = useRef(false),
     manual = useRef(null),
     audio = useRef(null),
@@ -448,7 +451,6 @@ function App() {
     importRef = useRef(null),
     bountyDialog = useRef(null);
   sr.current = save;
-  br.current = battle;
   const notify = (msg) => {
     setToast(msg);
     clearTimeout(toastTimer.current);
@@ -542,17 +544,23 @@ function App() {
     return () => clearInterval(t);
   }, [running, visible]);
   useEffect(() => {
-    if (!battle?.result || rewarded.current) return;
+    if (!currentBattle?.result || rewarded.current) return;
     rewarded.current = true;
     setRunning(false);
-    if (battle.result === "victory") {
-      setSave((s) => victory(s, battle.stage));
+    if (currentBattle.mode === "arena")
+      setSave((s) => settleArena(s, currentBattle));
+    else if (currentBattle.mode === "tower")
+      setSave((s) => settleTower(s, currentBattle));
+    else if (currentBattle.result === "victory")
+      setSave((s) => victory(s, currentBattle.stage));
+    if (currentBattle.result === "victory") {
       chime(true);
     }
-  }, [battle?.result]);
+  }, [currentBattle?.result]);
   useEffect(() => {
     if (
-      battle?.result !== "victory" ||
+      currentBattle?.mode !== "campaign" ||
+      currentBattle.result !== "victory" ||
       save.stage > CAMPAIGN_STAGES ||
       !save.autoAdvance ||
       modal ||
@@ -561,7 +569,7 @@ function App() {
       return;
     const t = setTimeout(() => startBattle(), 3500);
     return () => clearTimeout(t);
-  }, [battle?.result, save.stage, save.autoAdvance, modal, page]);
+  }, [currentBattle?.mode, currentBattle?.result, save.stage, save.autoAdvance, modal, page]);
   function chime(win = false) {
     if (!sr.current.sound) return;
     try {
@@ -585,13 +593,13 @@ function App() {
       });
     } catch {}
   }
-  function startBattle() {
-    const next = makeBattle(sr.current);
+  function startBattle(mode = "campaign", defend = false) {
+    const next = makeBattle(sr.current, mode, defend);
     if (!next) return;
     rewarded.current = false;
+    manual.current = null;
     setBattle(next);
     setRunning(true);
-    go({ page: "campaign" });
   }
   function pull(count, payment = "gems") {
     const r = summon(sr.current, count, Math.random, payment, summonUniverse);
@@ -628,19 +636,29 @@ function App() {
     }
     go({ modal: "hero", selectedId: h.id });
   }
-  const stage = stageInfo(save.stage),
+  const mode = ["campaign", "tower", "arena"].includes(page) ? page : null,
+    battle = currentBattle?.mode === mode ? currentBattle : null,
+    stage = stageInfo(save.stage),
     squadCount = save.squad.filter(Boolean).length,
     campaignComplete = save.stage > CAMPAIGN_STAGES,
     power = squadPower(save),
     owned = HEROES.filter((h) => save.heroes[h.id]),
     earned = loot(save),
-    activeBattle = battle || makeBattle(save),
+    activeBattle = battle || (mode ? makeBattle(save, mode) : null),
     fighting = battle && !battle.result
       ? battle.units.filter((u) => u.side === "ally").map((u) => u.id)
       : null,
-    isBusy = running || (!!battle && !battle.result);
+    isBusy = Boolean(currentBattle && !currentBattle.result),
+    otherBattle = isBusy && currentBattle.mode !== mode,
+    fightStage = activeBattle?.mode === "campaign" ? stageInfo(activeBattle.stage) : null,
+    modeHeading = {
+      tower: ["Rift Tower", "Climb an endless tower of parody squads and milestone bosses."],
+      arena: ["AFK Arena", "Take on the parody PvP ladder, from Bronze to Legend."],
+      "arena-defense": ["AFK Arena", "Prepare your defense squad for the ladder."],
+      "arena-shop": ["AFK Arena", "Spend the Arena Tokens you earn on the ladder."],
+    }[page];
   const nav = [
-    ["campaign", Swords, "Campaign"],
+    ["campaign", Swords, "Battle"],
     ["heroes", Users, "Heroes"],
     ["summon", Sparkles, "Summon"],
     ["formation", Map, "Formation"],
@@ -650,6 +668,7 @@ function App() {
   const changePage = (p) => {
     go({ page: p, slot: null });
   };
+  const activeNav = (id) => id === "campaign" ? isBattlePage(page) : page === id;
   const heroCard = (h, locked = false) => (
     <button
       key={h.id}
@@ -714,7 +733,8 @@ function App() {
             <button
               key={id}
               onClick={() => changePage(id)}
-              className={page === id ? "active" : ""}
+              className={activeNav(id) ? "active" : ""}
+              aria-current={activeNav(id) ? "page" : undefined}
             >
               <I size={19} />
               <span>{label}</span>
@@ -806,7 +826,7 @@ function App() {
                 <span /> THE ADVENTURE CONTINUES
               </div>
               <h1>
-                {page === "campaign"
+                {modeHeading?.[0] || (page === "campaign"
                   ? "A new dawn. A new legend."
                   : page === "heroes"
                     ? "Extraordinary, together."
@@ -816,10 +836,10 @@ function App() {
                         ? "Find your fighting spirit."
                         : page === "forge"
                           ? "Make your own legendary."
-                          : "The world keeps turning."}
+                          : "The world keeps turning.")}
               </h1>
               <p>
-                {page === "campaign"
+                {modeHeading?.[1] || (page === "campaign"
                   ? "Gather your heroes. Follow the light. Leave your mark."
                   : page === "heroes"
                     ? "Meet your heroes. Nurture their power. Discover their stories."
@@ -829,7 +849,7 @@ function App() {
                         ? "Five heroes. Endless possibilities. Make every position count."
                         : page === "forge"
                           ? "Earn it in battle. Make it legendary at the workbench."
-                          : "Even when you rest, your heroes are out making history."}
+                          : "Even when you rest, your heroes are out making history.")}
               </p>
             </div>
             <div className="page-actions">
@@ -846,12 +866,20 @@ function App() {
             </button>
             </div>
           </div>
+          {isBattlePage(page) && <BattleModeNav page={page} changePage={changePage} />}
           <div
             className={
               "content-grid " + (page !== "campaign" ? "wide-page" : "")
             }
           >
             <section className="primary-content">
+              {page === "tower" && <TowerPanel save={save} update={setSave} />}
+              {page === "arena" && (
+                <ArenaPanel save={save} update={setSave} isBusy={isBusy} changePage={changePage}
+                  startDefense={() => startBattle("arena", true)} />
+              )}
+              {page === "arena-defense" && <ArenaDefense save={save} update={setSave} owned={owned} isBusy={isBusy} />}
+              {page === "arena-shop" && <ArenaShop save={save} update={setSave} Portrait={Portrait} notify={notify} />}
               {page === "campaign" && campaignComplete && (
                 <section className="forge-banner">
                   <div>
@@ -862,8 +890,10 @@ function App() {
                   <Check size={48} />
                 </section>
               )}
-              {page === "campaign" && !campaignComplete && (
+              {activeBattle && (page !== "campaign" || !campaignComplete) && (
                 <>
+                  {page === "campaign" && (
+                    <>
                   <div className="chapter-bar">
                     <div className="chapter-emblem">
                       <Leaf size={22} />
@@ -914,6 +944,8 @@ function App() {
                     ))}
                   </div>
                   {stage.mechanic && <p className="notice">{stage.name}: {stage.mechanic}</p>}
+                    </>
+                  )}
                   <div
                     className={
                       "arena " +
@@ -926,10 +958,11 @@ function App() {
                     <div className="arena-top">
                       <div className="arena-place">
                         <span className="live-dot" />
-                        {stageInfo(activeBattle.stage).name}
+                        {fightStage?.name || activeBattle.name}
                         <small>
-                          STAGE {stageInfo(activeBattle.stage).label}
-                          {stageInfo(activeBattle.stage).boss ? " · BOSS" : ""}
+                          {fightStage ? `STAGE ${fightStage.label}` : mode === "tower"
+                            ? `FLOOR ${activeBattle.floor}` : `${activeBattle.tier} · ${activeBattle.defend ? "DEFENSE" : "LADDER"}`}
+                          {(fightStage?.boss || activeBattle.boss) ? " · BOSS" : ""}
                         </small>
                       </div>
                       <div className="battle-clock">
@@ -940,7 +973,7 @@ function App() {
                     <div className="ambient a1" />
                     <div className="ambient a2" />
                     <div className="ambient a3" />
-                    {!battle && (
+                    {!battle && mode === "campaign" && (
                       <div className="arena-intro">
                         <span>THE VERDANT REACH</span>
                         <h3>Adventure awaits.</h3>
@@ -1021,12 +1054,21 @@ function App() {
                             ? "VICTORY"
                             : "REGROUP & RISE"}
                         </h3>
-                        <p>
+                        <p role="status">
                           {battle.result === "victory"
-                            ? "Another step toward the dawn."
+                            ? mode === "tower" ? `Floor ${battle.floor} cleared.` : mode === "arena"
+                              ? "Ladder match won." : "Another step toward the dawn."
                             : "Level up your heroes and try again."}
                         </p>
-                        {battle.result === "victory" && (
+                        {mode === "arena" && (
+                          <span className="relic-drop">
+                            {rewardSummary(arenaMatchRewards(battle.rating, battle.result === "victory")) || "Rating unchanged"}
+                          </span>
+                        )}
+                        {mode === "tower" && battle.result === "victory" && (
+                          <span className="relic-drop">{rewardSummary(towerRewards(battle.floor))}</span>
+                        )}
+                        {mode === "campaign" && battle.result === "victory" && (
                           <div className="result-loot">
                             <Resource
                               small
@@ -1045,7 +1087,7 @@ function App() {
                             />
                           </div>
                         )}
-                        {battle.result === "victory" && (
+                        {mode === "campaign" && battle.result === "victory" && (
                           <span className="relic-drop">
                             <Hammer size={12} /> +
                             {rewards(battle.stage).forgeTokens} Forge Tokens · +
@@ -1057,7 +1099,7 @@ function App() {
                               : ""}
                           </span>
                         )}
-                        {battle.result === "victory" &&
+                        {mode === "campaign" && battle.result === "victory" &&
                           battle.stage % 3 === 0 && (
                             <span className="relic-drop">
                               <Gem size={12} /> Relic discovered · or +40 Relic
@@ -1068,12 +1110,14 @@ function App() {
                     )}
                     <div className="arena-footer">
                       <span>
-                        <Shield size={13} /> {fmt(power)}{" "}
+                        <Shield size={13} /> {fmt(mode === "campaign" ? power : activeBattle.units
+                          .filter((u) => u.side === "ally").reduce((n, u) => n + u.maxHp * 0.35 + u.atk * 4, 0))}{" "}
                         <small>SQUAD POWER</small>
                       </span>
                       <span className="enemy-power">
                         <Swords size={13} />{" "}
-                        {fmt(enemyPower(activeBattle.stage))}{" "}
+                        {fmt(mode === "campaign" ? enemyPower(activeBattle.stage) : activeBattle.units
+                          .filter((u) => u.side === "enemy").reduce((n, u) => n + u.maxHp * 0.35 + u.atk * 4, 0))}{" "}
                         <small>ENEMY POWER</small>
                       </span>
                     </div>
@@ -1101,7 +1145,7 @@ function App() {
                         <ChevronRight size={16} />
                         {save.speed}× SPEED
                       </button>
-                      <button
+                      {mode === "campaign" && <button
                         className={
                           "auto-next " + (save.autoAdvance ? "on" : "")
                         }
@@ -1114,33 +1158,37 @@ function App() {
                       >
                         <span className="switch" />
                         Auto-advance
-                      </button>
+                      </button>}
                     </div>
                     <button
                       className="primary-button battle-button"
                       onClick={() =>
-                        battle && !battle.result
+                        otherBattle
+                          ? changePage(currentBattle.mode)
+                          : battle && !battle.result
                           ? setRunning(!running)
-                          : startBattle()
+                          : startBattle(mode, battle?.result === "defeat" && battle.defend)
                       }
                     >
-                      {running ? <Pause size={17} /> : <Swords size={17} />}{" "}
-                      {running
+                      {running && !otherBattle ? <Pause size={17} /> : <Swords size={17} />}{" "}
+                      {otherBattle
+                        ? "Return to current battle"
+                        : running
                         ? "Pause battle"
                         : battle && !battle.result
                           ? "Resume battle"
                           : battle?.result === "defeat"
                             ? "Try again"
-                            : "Begin battle"}
+                            : mode === "tower" ? "Climb floor" : mode === "arena" ? "Find match" : "Begin battle"}
                       <ChevronRight size={16} />
                     </button>
                   </div>
                   <div className="section-title">
                     <h2>
-                      Your squad <span>{fighting?.length ?? squadCount}/5</span>
+                      {battle?.defend && fighting ? "Defense squad" : "Your squad"} <span>{fighting?.length ?? squadCount}/5</span>
                     </h2>
-                    <button onClick={() => changePage("formation")}>
-                      Edit formation <ArrowRight size={14} />
+                    <button onClick={() => changePage(battle?.defend && fighting ? "arena-defense" : "formation")}>
+                      {battle?.defend && fighting ? "View defense" : "Edit formation"} <ArrowRight size={14} />
                     </button>
                   </div>
                   <div className="squad-strip">
@@ -1340,11 +1388,11 @@ function App() {
                   ) : filter === "Enemies" ? (
                     <>
                       <p className="notice">
-                        Meet the Rift's troublemakers. Each of the {CAMPAIGN_STAGES / 10} regions has a boss on its tenth stage.
+                        Meet the Rift's troublemakers from Campaign and Rift Tower.
                       </p>
                       <div className="enemy-grid">
                         {ENEMIES.filter((h) =>
-                          (h.name + " " + h.role + " " + h.element)
+                          (h.name + " " + h.role + " " + h.element + " " + (h.theme || ""))
                             .toLowerCase()
                             .includes(heroQuery.toLowerCase()),
                         ).map((h) => (
@@ -1356,7 +1404,7 @@ function App() {
                             </div>
                             <div>
                               <span className="tiny-label">
-                                {h.boss
+                                {h.theme ? h.theme + (h.boss ? " · TOWER BOSS" : "") : h.boss
                                   ? "REGION BOSS"
                                   : h.element + " · " + h.role}
                               </span>
@@ -1387,6 +1435,8 @@ function App() {
                             h.role +
                             " " +
                             h.universe +
+                            " " +
+                            (h.franchise || "") +
                             " " +
                             (h.lore || "")
                           )
@@ -1842,7 +1892,8 @@ function App() {
         {nav.map(([id, I, label]) => (
           <button
             key={id}
-            className={page === id ? "active" : ""}
+            className={activeNav(id) ? "active" : ""}
+            aria-current={activeNav(id) ? "page" : undefined}
             onClick={() => changePage(id)}
           >
             <I size={20} />
@@ -1980,7 +2031,7 @@ function App() {
                     <div className="detail-heading">
                       <div>
                         <span className="eyebrow">
-                          {h.universe} · {h.title}
+                          {h.universe}{h.franchise && ` / ${h.franchise}`} · {h.title}
                         </span>
                         <h2>{h.name}</h2>
                       </div>
