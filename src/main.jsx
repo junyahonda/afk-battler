@@ -1,4 +1,4 @@
-import React, { lazy, memo, Suspense, useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import React, { Component, lazy, memo, Suspense, useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Swords,
@@ -79,7 +79,7 @@ import {
 import "./style.css";
 import { isDispatched } from "./bounties.js";
 import { VectorPortrait, HeroAccents, CombatEffects, fighterPositions } from "./visuals.jsx";
-import { useGameHistory } from "./useGameHistory.js";
+import { retryPanelLoad, useGameHistory } from "./useGameHistory.js";
 import { COMBAT_STEP, createCombatClock, createCombatStore } from "./combatClock.js";
 import { BattleModeNav, isBattlePage, rewardSummary } from "./BattleModeNav.jsx";
 import {
@@ -103,10 +103,40 @@ import {
   upgradeSigRelic,
 } from "./relics.js";
 
-const ShopForge = lazy(() => import("./ShopForge.jsx"));
-const EquipmentPicker = lazy(() => import("./ShopForge.jsx").then(({ EquipmentPicker }) => ({ default: EquipmentPicker })));
-const BountyBoard = lazy(() => import("./BountyBoard.jsx"));
-const lazyBattlePanel = (name) => lazy(() => import("./BattleModes.jsx").then((panels) => ({ default: panels[name] })));
+class PanelBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? (
+      <div className="notice">
+        <p role="status">Panel unavailable offline</p>
+        <button className="secondary-button" onClick={retryPanelLoad}>Retry</button>
+      </div>
+    ) : this.props.children;
+  }
+}
+
+function deferredPanel(load) {
+  const Panel = lazy(load);
+  return function DeferredPanel(props) {
+    return (
+      <PanelBoundary>
+        <Suspense fallback={<p className="notice" role="status">Loading…</p>}>
+          <Panel {...props} />
+        </Suspense>
+      </PanelBoundary>
+    );
+  };
+}
+
+const ShopForge = deferredPanel(() => import("./ShopForge.jsx"));
+const EquipmentPicker = deferredPanel(() => import("./ShopForge.jsx").then(({ EquipmentPicker }) => ({ default: EquipmentPicker })));
+const BountyBoard = deferredPanel(() => import("./BountyBoard.jsx"));
+const lazyBattlePanel = (name) => deferredPanel(() => import("./BattleModes.jsx").then((panels) => ({ default: panels[name] })));
 const ArenaDefense = lazyBattlePanel("ArenaDefense");
 const ArenaPanel = lazyBattlePanel("ArenaPanel");
 const ArenaShop = lazyBattlePanel("ArenaShop");
@@ -114,7 +144,6 @@ const GuildBossPanel = lazyBattlePanel("GuildBossPanel");
 const GuildStore = lazyBattlePanel("GuildStore");
 const TowerPanel = lazyBattlePanel("TowerPanel");
 
-const PANEL_LOADING = <p className="notice" role="status">Loading…</p>;
 const HERO_PAGE_SIZE = 24;
 const heroSearchIndex = HEROES.map((h) => [
   h, [h.name, h.title, h.element, h.role, h.universe, h.franchise, h.lore].join(" ").toLowerCase(),
@@ -1270,7 +1299,6 @@ function App() {
             }
           >
             <section className="primary-content">
-              <Suspense fallback={PANEL_LOADING}>
               {page === "tower" && <TowerPanel save={save} update={setSave} />}
               {page === "arena" && (
                 <ArenaPanel save={save} update={setSave} isBusy={isBusy} changePage={changePage}
@@ -1962,7 +1990,6 @@ function App() {
                   </p>
                 </div>
               )}
-              </Suspense>
             </section>
             <aside className="right-rail">
               <div className="daily-card">
@@ -2186,12 +2213,12 @@ function App() {
                 </p>
               </>
             ) : modal === "bounties" ? (
-              <Suspense fallback={PANEL_LOADING}><BountyBoard
+              <BountyBoard
                 save={save}
                 heroes={HEROES}
                 update={setSave}
                 fighting={activeCombatants || []}
-              /></Suspense>
+              />
             ) : modal === "hero" && selected ? (
               (() => {
                 const h = selected,
@@ -2343,12 +2370,12 @@ function App() {
                       );
                     })()}
                     <h3 className="equipment-heading">Hero equipment</h3>
-                    <Suspense fallback={PANEL_LOADING}><EquipmentPicker
+                    <EquipmentPicker
                       save={save}
                       hero={h}
                       update={setSave}
                       disabled={!isOwned}
-                    /></Suspense>
+                    />
                     <button
                       className="text-button"
                       onClick={() => {
