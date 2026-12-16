@@ -1944,7 +1944,10 @@ main {
   left: 0;
   right: 0;
   font-family: var(--serif);
-  font-size: 17px;
+  font-size: 15px;
+  line-height: 1.1;
+  padding-inline: 3px;
+  overflow-wrap: anywhere;
   text-shadow: 0 1px 3px #000;
   background: #13231c8c;
 }
@@ -4696,4 +4699,27 @@ main {
 }
 .privacy-list a {
   color: #dfbf7e;
+}
+.top-up-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  color: #d1d5b7;
+  font-size: 12px;
+}
+.top-up-row > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+.quick-actions > button {
+  flex: 1 1 140px;
 }

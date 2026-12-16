@@ -539,6 +539,47 @@ export function levelUp(s, id) {
     heroes: { ...s.heroes, [id]: { ...o, level: o.level + 1 } },
   };
 }
+export const MOONSTONE_TOP_UP = 3000;
+export function topUpMoonstones(s, amount = MOONSTONE_TOP_UP) {
+  if (!Number.isFinite(amount) || amount <= 0) return s;
+  return { ...s, gems: s.gems + Math.floor(amount) };
+}
+export function heroPower(s, id) {
+  const h = heroById(id), o = s.heroes[id];
+  if (!h || !o) return 0;
+  const { hp, atk } = stats(h, o, s.gear);
+  return combatPower(hp, atk);
+}
+export function strongestHeroes(s, count = 5, available = () => true) {
+  const power = new Map(
+    Object.keys(s.heroes)
+      .filter((id) => heroById(id) && available(id))
+      .map((id) => [id, heroPower(s, id)]),
+  );
+  return [...power.keys()]
+    .sort((a, b) => power.get(b) - power.get(a) || a.localeCompare(b))
+    .slice(0, count);
+}
+export function autoFormTeam(s) {
+  const picks = strongestHeroes(s, 5, (id) => !isDispatched(s, id));
+  if (!picks.length) return s;
+  const front = picks.filter((id) => heroById(id).role === "Tank").slice(0, 2);
+  const squad = [...front, ...picks.filter((id) => !front.includes(id))];
+  return squad.join() === s.squad.join() ? s : { ...s, squad };
+}
+export function levelUpStrongest(s, count = 5) {
+  const targets = strongestHeroes(s, count);
+  let next = s, levels = 0;
+  for (;;) {
+    const id = targets
+      .filter((t) => levelUp(next, t) !== next)
+      .sort((a, b) => next.heroes[a].level - next.heroes[b].level)[0];
+    if (!id) break;
+    next = levelUp(next, id);
+    levels++;
+  }
+  return { save: next, levels };
+}
 export function ascend(s, id) {
   const o = s.heroes[id];
   if (!o || o.stars >= 5 || o.copies < o.stars) return s;
