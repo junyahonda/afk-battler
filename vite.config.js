@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 
 const coreAssets = [
   "/icon.svg",
@@ -40,6 +41,30 @@ export default defineConfig({
           fileName: "sw.js",
           source: `self.__CACHE_NAME__=${JSON.stringify(`everdawn-shell-${revision}`)};\nself.__PRECACHE_MANIFEST__=${JSON.stringify(manifest)};\n${source}`,
         });
+      },
+    },
+    {
+      name: "everdawn-panel-urls",
+      resolveId(id) {
+        if (id === "virtual:panel-urls") return "\0" + id;
+      },
+      load(id) {
+        if (id !== "\0virtual:panel-urls") return;
+        return Object.entries({
+          shopForgeUrl: "ShopForge",
+          bountyBoardUrl: "BountyBoard",
+          battleModesUrl: "BattleModes",
+        }).map(([name, file]) => {
+          const path = `/src/${file}.jsx`;
+          const href = this.environment.mode === "dev"
+            ? `new URL(${JSON.stringify(path)}, import.meta.url).href`
+            : `import.meta.ROLLUP_FILE_URL_${this.emitFile({
+                type: "chunk",
+                id: fileURLToPath(new URL(`.${path}`, import.meta.url)),
+                preserveSignature: "strict",
+              })}`;
+          return `export const ${name} = ${href};`;
+        }).join("\n");
       },
     },
   ],

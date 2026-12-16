@@ -79,7 +79,9 @@ import {
 import "./style.css";
 import { isDispatched } from "./bounties.js";
 import { VectorPortrait, HeroAccents, CombatEffects, fighterPositions } from "./visuals.jsx";
-import { retryPanelLoad, useGameHistory } from "./useGameHistory.js";
+import { useGameHistory } from "./useGameHistory.js";
+import { battleModesUrl, bountyBoardUrl, shopForgeUrl } from "virtual:panel-urls";
+import { loadPanel } from "./panelLoader.js";
 import { COMBAT_STEP, createCombatClock, createCombatStore } from "./combatClock.js";
 import { BattleModeNav, isBattlePage, rewardSummary } from "./BattleModeNav.jsx";
 import {
@@ -114,17 +116,24 @@ class PanelBoundary extends Component {
     return this.state.failed ? (
       <div className="notice">
         <p role="status">Panel unavailable offline</p>
-        <button className="secondary-button" onClick={retryPanelLoad}>Retry</button>
+        <button className="secondary-button" onClick={this.props.onRetry}>Retry</button>
       </div>
     ) : this.props.children;
   }
 }
 
-function deferredPanel(load) {
-  const Panel = lazy(load);
+function deferredPanel(url, name = "default") {
+  const createPanel = (retry) => lazy(() => loadPanel(url, name, retry));
+  const InitialPanel = createPanel(false);
   return function DeferredPanel(props) {
+    const [attempt, setAttempt] = useState(0);
+    const [Panel, setPanel] = useState(() => InitialPanel);
+    function retry() {
+      setPanel(() => createPanel(true));
+      setAttempt((value) => value + 1);
+    }
     return (
-      <PanelBoundary>
+      <PanelBoundary key={attempt} onRetry={retry}>
         <Suspense fallback={<p className="notice" role="status">Loading…</p>}>
           <Panel {...props} />
         </Suspense>
@@ -133,10 +142,10 @@ function deferredPanel(load) {
   };
 }
 
-const ShopForge = deferredPanel(() => import("./ShopForge.jsx"));
-const EquipmentPicker = deferredPanel(() => import("./ShopForge.jsx").then(({ EquipmentPicker }) => ({ default: EquipmentPicker })));
-const BountyBoard = deferredPanel(() => import("./BountyBoard.jsx"));
-const lazyBattlePanel = (name) => deferredPanel(() => import("./BattleModes.jsx").then((panels) => ({ default: panels[name] })));
+const ShopForge = deferredPanel(shopForgeUrl);
+const EquipmentPicker = deferredPanel(shopForgeUrl, "EquipmentPicker");
+const BountyBoard = deferredPanel(bountyBoardUrl);
+const lazyBattlePanel = (name) => deferredPanel(battleModesUrl, name);
 const ArenaDefense = lazyBattlePanel("ArenaDefense");
 const ArenaPanel = lazyBattlePanel("ArenaPanel");
 const ArenaShop = lazyBattlePanel("ArenaShop");

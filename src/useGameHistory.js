@@ -1,14 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
 
-export function retryPanelLoad() {
-  const { history, location } = window;
-  if (history.state?.everdawn) {
-    history.replaceState({ ...history.state, retryPanel: true }, "");
-  }
-  // A failed module fetch can be cached for the lifetime of the document.
-  location.reload();
-}
-
 // Keep each tab, dialog and formation picker inside the browser's Back stack.
 // Writes happen in layout effects, and callers can use the returned writer to
 // push a dialog synchronously inside the same input event that opens it.
@@ -74,16 +65,8 @@ export function useGameHistory(route, restore) {
       forgeTab: "Forge",
       forgeTier: "Common",
     };
-    const retry = window.history.state;
-    if (retry?.retryPanel && retry.everdawn) {
-      window.history.replaceState({ everdawn: retry.everdawn, depth: retry.depth }, "");
-      previous.current = retry.everdawn;
-      popped.current = JSON.stringify(current.current);
-      restoreRef.current(retry.everdawn);
-    } else {
-      window.history.replaceState({ everdawn: base, depth: 0 }, "");
-      previous.current = base;
-    }
+    window.history.replaceState({ everdawn: base, depth: 0 }, "");
+    previous.current = base;
     const onPop = (event) => {
       if (!event.state?.everdawn) return;
       const next = event.state.everdawn;

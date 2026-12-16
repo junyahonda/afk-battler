@@ -171,6 +171,14 @@ test("opening artwork in its own tab cannot replace the offline HTML shell", asy
   w.offline();
   assert.equal(await (await w.request("/", "navigate")).text(), "saved shell");
 });
+test("retried module URLs reuse the original offline chunk", async () => {
+  const w = worker();
+  w.entries.set("https://afk.example/assets/BattleModes-v2.js", new Response("cached module"));
+  w.offline();
+  const response = await w.request("/assets/BattleModes-v2.js?panel-retry=3");
+  assert.equal(await response.text(), "cached module");
+  assert.equal(w.fetches, 0);
+});
 test("offline module and stylesheet requests reuse precache despite Vary: Origin", async () => {
   const w = worker();
   for (const file of ["game-v2.js", "game-v2.css"]) {

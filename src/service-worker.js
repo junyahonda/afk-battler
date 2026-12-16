@@ -39,7 +39,11 @@ self.addEventListener("fetch", (event) => {
       const cache = await caches.open(CACHE);
       // Public same-origin static files do not vary by Origin. Module requests
       // send Origin while precache requests may not (Vite serves Vary: Origin).
-      const cached = await cache.match(navigation ? "/index.html" : request, {
+      // Retry fetches get a fresh browser module identity, not a new asset version.
+      const assetRequest = url.searchParams.has("panel-retry") && url.pathname.startsWith("/assets/")
+        ? url.origin + url.pathname
+        : request;
+      const cached = await cache.match(navigation ? "/index.html" : assetRequest, {
         ignoreVary: true,
       });
       if (cached) return cached;
@@ -47,7 +51,7 @@ self.addEventListener("fetch", (event) => {
         const response = await fetch(request);
         if (response.ok && !navigation) {
           try {
-            await cache.put(request, response.clone());
+            await cache.put(assetRequest, response.clone());
           } catch {
             // A full cache must not discard a successful network response.
           }

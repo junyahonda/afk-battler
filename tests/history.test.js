@@ -15,15 +15,14 @@ const base = {
 
 // Exercise the real hook against deterministic effect/ref and browser-history
 // primitives, including asynchronous React restoration after a popstate.
-function appHistory(initial = [null]) {
+function appHistory() {
   const refs = [],
     dependencies = [],
     effects = [],
-    entries = [...initial],
+    entries = [null],
     listeners = {};
   let cursor = 0,
-    position = entries.length - 1,
-    reloads = 0,
+    position = 0,
     restored = null,
     route = base,
     navigation = null;
@@ -57,7 +56,6 @@ function appHistory(initial = [null]) {
   const context = vm.createContext({
     window: {
       history,
-      location: { reload: () => { reloads++; } },
       addEventListener(type, fn) {
         listeners[type] = fn;
       },
@@ -76,7 +74,7 @@ function appHistory(initial = [null]) {
     "utf8",
   )
     .replace(/^import .*;\n/, "")
-  .replaceAll("export function", "function");
+    .replace("export function", "function");
   vm.runInContext(source, context);
   function render(next) {
     route = next;
@@ -95,11 +93,6 @@ function appHistory(initial = [null]) {
   render(base);
   return {
     history,
-    retry() {
-      context.retryPanelLoad();
-      assert.equal(reloads, 1);
-      return appHistory(entries.slice(0, position + 1));
-    },
     render: (patch) => render({ ...route, ...patch }),
     navigate: (patch) => navigation({ ...route, ...patch }),
     back() {
@@ -126,16 +119,6 @@ test("fresh-tab Settings synchronously gains a history entry and Back closes it"
   assert.equal(app.history.length, 2);
   assert.deepEqual(app.back(), base);
   assert.equal(app.history.state.depth, 0);
-});
-
-test("retry reloads the document, restores the panel, and preserves Android Back", () => {
-  const app = appHistory();
-  const forge = app.render({ page: "forge" });
-  const reloaded = app.retry();
-  assert.deepEqual(reloaded.history.state.everdawn, forge);
-  assert.equal(reloaded.history.state.retryPanel, undefined);
-  assert.equal(reloaded.history.length, 2);
-  assert.deepEqual(reloaded.back(), base);
 });
 
 test("repeated Escape or Escape handled by a control does not pop the next layer", () => {
