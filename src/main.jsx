@@ -1352,7 +1352,7 @@ function App() {
                       <h2>{stage.region}</h2>
                     </div>
                     <span className="chapter-badge">
-                      {stage.node - 1} / 10 stages
+                      {stage.clearedNodes} / 10 stages
                     </span>
                   </div>
                   <div className="stage-path" aria-label="Chapter stages">
@@ -1361,22 +1361,22 @@ function App() {
                         {i > 0 && (
                           <div
                             className={
-                              "path-line " + (i < stage.node ? "cleared" : "")
+                              "path-line " + (i <= stage.clearedNodes ? "cleared" : "")
                             }
                           />
                         )}
                         <div
                           className={
                             "stage-node " +
-                            (i + 1 < stage.node
+                            (i < stage.clearedNodes
                               ? "cleared"
-                              : i + 1 === stage.node
+                              : i === stage.clearedNodes
                                 ? "current"
                                 : "locked")
                           }
                           title={i === 9 ? "Chapter boss" : "Stage " + (i + 1)}
                         >
-                          {i + 1 < stage.node ? (
+                          {i < stage.clearedNodes ? (
                             <Check size={14} />
                           ) : i === 9 ? (
                             <Flame size={17} />

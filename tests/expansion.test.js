@@ -316,12 +316,14 @@ test("new chapter bosses shield and heal, lag, steal charge, or pierce shields",
       assert.equal(n.units[1].shield, hero.shield);
     }
   }
+  assert.equal(stageInfo(120).clearedNodes, 9);
   const s = victory({ ...freshSave(), stage: 120, cleared: 119 }, 120);
   assert.equal(s.cleared, 120);
   assert.equal(s.starStones, 10);
   assert.equal(victory(s, 121), s);
   assert.equal(makeBattle(s), null);
   assert.equal(stageInfo(s.stage).label, "12-10");
+  assert.equal(stageInfo(s.stage).clearedNodes, 10);
 });
 test("two- and four-piece sets stack, transfer, and affect battle stats", () => {
   let s = freshSave();

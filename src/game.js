@@ -553,6 +553,7 @@ export function summon(
 export const CAMPAIGN_STAGES = (CHAPTERS.length + WAVE3_CHAPTERS.length) * 10;
 const chapterBosses = ENEMIES.filter((e) => e.boss && !e.theme);
 export function stageInfo(stage) {
+  const complete = stage > CAMPAIGN_STAGES;
   stage = Math.min(stage, CAMPAIGN_STAGES);
   const chapter = Math.floor((stage - 1) / 10) + 1,
     node = ((stage - 1) % 10) + 1;
@@ -561,6 +562,7 @@ export function stageInfo(stage) {
   return {
     chapter,
     node,
+    clearedNodes: complete ? 10 : node - 1,
     label: `${chapter}-${node}`,
     boss: node === 10,
     region: wave?.region || CHAPTERS[chapter - 1],
