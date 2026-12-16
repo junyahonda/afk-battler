@@ -105,6 +105,7 @@ function worker() {
     entries,
     request,
     lifecycle,
+    message: (data) => listeners.message({ data }),
     precached,
     deleted,
     offline: () => {
@@ -142,6 +143,13 @@ test("offline installation precaches the shell and activation only deletes older
   await w.lifecycle("activate");
   assert.deepEqual(w.deleted, ["everdawn-shell-old"]);
   assert.ok(w.claimed);
+});
+test("a waiting worker only takes over when the page asks it to", () => {
+  const w = worker();
+  w.message("something-else");
+  assert.equal(w.skipped, false);
+  w.message("skip-waiting");
+  assert.ok(w.skipped);
 });
 test("offline navigation uses cached HTML without converting missing assets into HTML", async () => {
   const w = worker();
