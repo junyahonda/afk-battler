@@ -258,7 +258,7 @@ export function CombatEffects({ battle, speed, paused }) {
       }
       for (const e of effects) {
         const t = reduced ? 0.57 : Math.max(0, (now - e.start) / e.duration);
-        const progress = Math.min(1, 1 - (1 - t) ** 3);
+        const progress = Math.min(1, (1 - (1 - t) ** 3) / 0.66);
         const [x1, x2, y1, y2] = [e.x1 * width, e.x2 * width, e.y1 * height, e.y2 * height];
         const cx = (x1 + x2) / 2, cy = Math.min(y1, y2) - height * e.arc;
         const x = (1 - progress) ** 2 * x1 + 2 * (1 - progress) * progress * cx + progress ** 2 * x2;
@@ -267,17 +267,20 @@ export function CombatEffects({ battle, speed, paused }) {
         ctx.fillStyle = e.color;
         ctx.lineWidth = e.ultimate ? 2.4 : e.type === "wave" ? 2 : 1.3;
         ctx.globalAlpha = (e.ultimate ? 0.92 : 0.76) * (1 - t);
-        if (!reduced && t < 0.64) {
+        if (!reduced && t < 0.43) {
           ctx.beginPath();
           if (trailTypes.has(e.type)) {
             const paths = e.type === "volley" ? [-7, 0, 7] : [0];
             for (const offset of paths) {
-              ctx.moveTo(x1, y1);
+              const tail = Math.max(0, progress - (e.ultimate ? .68 : .43));
+              const tx = (1 - tail) ** 2 * x1 + 2 * (1 - tail) * tail * cx + tail ** 2 * x2;
+              const ty = (1 - tail) ** 2 * y1 + 2 * (1 - tail) * tail * cy + tail ** 2 * y2;
+              ctx.moveTo(tx, ty);
               if (e.type === "chain") {
                 ctx.lineTo((x1 + x) * 0.5, (y1 + y) * 0.5 - 12);
                 ctx.lineTo(x, y);
               } else {
-                ctx.quadraticCurveTo(x1 + (cx - x1) * progress, y1 + (cy - y1) * progress + offset, x, y);
+                ctx.quadraticCurveTo((tx + x) / 2, (ty + y) / 2 - 9 + offset, x, y);
               }
             }
             ctx.stroke();
@@ -286,8 +289,8 @@ export function CombatEffects({ battle, speed, paused }) {
             ctx.fill();
           }
         }
-        if (t >= 0.2) {
-          let shock = Math.max(0, (t - 0.2) / 0.8);
+        if (t >= 0.3) {
+          let shock = Math.max(0, (t - 0.3) / 0.7);
           if (!reduced && (e.critical || e.ultimate)) {
             // Hold the first impact silhouette before the particles expand.
             shock = Math.max(0, (shock - 0.09) / 0.91);

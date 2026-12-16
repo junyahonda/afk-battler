@@ -1050,6 +1050,13 @@ main {
 .combat-float.heal {
   font-size: 17px;
 }
+.combat-float.shield {
+  font-size: 16px;
+  --float-lift: -52px;
+}
+.combat-float.crit {
+  --float-lift: -64px;
+}
 .arena-intro {
   position: absolute;
   z-index: 2;
@@ -1992,6 +1999,10 @@ main {
   font-size: 9px;
   margin-top: 13px;
 }
+.power-breakdown {
+  font-size: 12px;
+  color: #d8e1d1;
+}
 .notice {
   padding: 12px 14px;
   background: #a6945f0d;
@@ -2533,28 +2544,67 @@ main {
     opacity: 1;
     transform: translate(calc(-50% + var(--float-drift) * .25), -12px) scale(1.1);
   }
-  55% { opacity: 1; transform: translate(calc(-50% + var(--float-drift) * .6), -32px); }
+  55% { opacity: 1; transform: translate(calc(-50% + var(--float-drift) * .6), var(--float-lift, -43px)); }
   100% {
     opacity: 0;
-    transform: translate(calc(-50% + var(--float-drift)), -44px) scale(.95);
+    transform: translate(calc(-50% + var(--float-drift)), calc(var(--float-lift, -43px) + 8px)) scale(.95);
   }
 }
 .ultimate-cutin {
   position: absolute;
   z-index: 9;
   left: 50%;
-  top: 24%;
-  max-width: 85%;
-  padding: 7px 20px;
-  text-align: center;
-  color: #fff4d7;
-  background: linear-gradient(95deg, #101d19ec, #26312bf0);
+  top: 20%;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 16px);
+  width: max-content;
+  max-width: 86%;
+  padding: 5px clamp(10px, 3vw, 23px);
+  color: #fff7e3;
+  background: linear-gradient(var(--cutin-angle, 108deg), color-mix(in srgb, var(--cutin-color, #f3d58c) 28%, #111b18), #101915 65%);
   border-block: 1px solid var(--cutin-color, #f3d58c);
   font: 600 clamp(14px, 3.5vw, 23px) var(--serif);
   pointer-events: none;
   animation: ult-cutin calc(1.04s / var(--battle-speed)) ease-out both;
 }
-.ultimate-cutin span { color: var(--cutin-color, #f3d58c); }
+.ultimate-cutin[data-role="Assassin"], .ultimate-cutin[data-role="Ranger"] { --cutin-angle: 135deg; }
+.ultimate-cutin[data-role="Mage"], .ultimate-cutin[data-role="Support"] { --cutin-angle: 65deg; }
+.cutin-emblem, .cutin-class { color: var(--cutin-color, #f3d58c); flex-shrink: 0; }
+.cutin-emblem {
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: #101915;
+}
+.cutin-name small {
+  display: block;
+  color: #f4e6bc;
+  font: 700 10px var(--font);
+}
+.boss-warning {
+  position: absolute;
+  z-index: 10;
+  bottom: 5%;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 90%;
+  padding: 5px 11px;
+  border: 1px solid #ffad78;
+  border-radius: 6px;
+  background: #361b15;
+  color: #ffdac4;
+  pointer-events: none;
+}
+.boss-warning small { display: block; }
+.fighter.winding-up .fighter-art { outline: 2px dashed #ffad78; border-radius: 50%; }
 .impact-pulse {
   position: absolute;
   inset: 0;
@@ -2562,7 +2612,8 @@ main {
   animation: impact-frame calc(.14s / var(--fx-speed)) ease-out both;
   background: radial-gradient(ellipse at center, #fcebc322, transparent 65%);
 }
-.arena[data-paused] :is(.fighter-art, .body, .combat-float, .ultimate-cutin, .impact-pulse) {
+.arena[data-paused] :is(.fighter-art, .body, .combat-float, .ultimate-cutin, .impact-pulse),
+.battlefield[data-hit-stop] :is(.fighter-art, .body) {
   animation-play-state: paused;
 }
 @keyframes ult-cutin {
@@ -2576,8 +2627,7 @@ main {
 }
 @media (prefers-reduced-motion: reduce) {
   .impact-pulse { display: none; }
-  .ultimate-cutin { transform: translateX(-50%); }
-  .combat-float { transform: translateX(-50%); }
+  .ultimate-cutin, .combat-float { animation: none; transform: translateX(-50%); }
 }
 @keyframes skill-pop {
   0% {

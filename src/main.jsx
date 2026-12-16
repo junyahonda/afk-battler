@@ -55,7 +55,8 @@ import {
   cleanSave,
   sameProgress,
   stats,
-  squadPower,
+  autoEquipBest,
+  squadPowerBreakdown,
   setFormationSlot,
   synergy,
   levelCost,
@@ -74,8 +75,8 @@ import {
   daily,
   makeBattle,
   tickBattle,
-  enemyPower,
 } from "./game.js";
+import { combatPower } from "./balance.js";
 import "./style.css";
 import { isDispatched } from "./bounties.js";
 import { VectorPortrait, HeroAccents, CombatEffects, fighterPositions } from "./visuals.jsx";
@@ -83,6 +84,7 @@ import { useGameHistory } from "./useGameHistory.js";
 import { battleModesUrl, bountyBoardUrl, shopForgeUrl } from "virtual:panel-urls";
 import { createPanelLoader } from "./panelLoader.js";
 import { COMBAT_STEP, createCombatClock, createCombatStore } from "./combatClock.js";
+import { combatCue, createFeedback, summonCue } from "./feedback.js";
 import { BattleModeNav, isBattlePage, rewardSummary } from "./BattleModeNav.jsx";
 import {
   GUILD_CHESTS,
@@ -515,7 +517,15 @@ const FighterArt = memo(function FighterArt({ u }) {
 }, (prev, next) => prev.u.id === next.u.id &&
   prev.u.enemyId === next.u.enemyId && prev.u.pose === next.u.pose);
 
-function BattleArena({ combat, battle, preview, mode, power, speed, paused }) {
+const ROLE_ICONS = { Tank: Shield, Assassin: Target, Mage: Sparkles, Ranger: Zap, Support: Heart };
+const BOSS_WARNINGS = {
+  meteor: "Frontline impact · pierces shields",
+  rerun: "Enemy healing and shielding",
+  lag: "Squad energy and speed reduced",
+  steal: "Highest hero charge targeted",
+};
+
+function BattleArena({ combat, battle, preview, mode, speed, paused }) {
   const snapshot = useSyncExternalStore(combat.subscribe, combat.get);
   const field = useRef(null);
   const activeBattle = battle && snapshot?.mode === mode ? snapshot : preview;
@@ -538,22 +548,39 @@ function BattleArena({ combat, battle, preview, mode, power, speed, paused }) {
   const finished = Boolean(activeBattle?.result);
   useEffect(() => {
     if (!impactId || paused || finished || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const amplitude = impact.ultimate ? 3 : 1.5;
-    const animation = field.current?.animate([
+    const amplitude = impact.ultimate ? 3.5 : 2;
+    const battlefield = field.current;
+    battlefield.dataset.hitStop = "";
+    const resume = () => delete battlefield.dataset.hitStop;
+    const hold = setTimeout(resume, (impact.ultimate ? 60 : 40) / Math.sqrt(speed));
+    const animation = battlefield?.animate?.([
       { transform: "translate(0)" },
       { transform: `translate(${-amplitude}px, 1px)`, offset: 0.22 },
       { transform: `translate(${amplitude * 0.6}px, -1px)`, offset: 0.44 },
       { transform: "translate(0)" },
     ], { duration: 175 / Math.sqrt(speed), easing: "ease-out" });
-    return () => animation?.cancel();
+    return () => {
+      clearTimeout(hold);
+      resume();
+      animation?.cancel();
+    };
   }, [impactId, paused, finished, speed]);
   if (!activeBattle) return null;
+  const caster = ultimate && activeBattle.units.find((u) => u.id === ultimate.unit);
+  const RoleIcon = ROLE_ICONS[caster?.role] || Swords;
+  const casting = !finished && activeBattle.units.find((u) => u.boss && u.hp > 0 && u.energy >= 100 && u.castAt);
   return (
     <div className="arena" style={{ "--fx-speed": Math.sqrt(speed), "--battle-speed": speed }} data-paused={paused || undefined}>
       <div className="arena-shade" />
-      {ultimate && !activeBattle.result && (
-        <div className="ultimate-cutin" key={ultimate.id} style={{ "--cutin-color": ultimate.color }} aria-hidden="true">
-          <span>✦</span> {ultimate.value}
+      {caster && !finished && (
+        <div className="ultimate-cutin" data-element={caster.element} data-role={caster.role} key={ultimate.id}
+          style={{ "--cutin-color": ELEMENTS[caster.element] || ultimate.color }} aria-hidden="true">
+          <div className="cutin-emblem"><Element name={caster.element} size={22} /></div>
+          <div className="cutin-name">
+            <small>{caster.element} · {caster.role} · {caster.name}</small>
+            <strong>{ultimate.value}</strong>
+          </div>
+          <RoleIcon className="cutin-class" size={22} />
         </div>
       )}
       <div className="arena-top">
@@ -601,6 +628,12 @@ function BattleArena({ combat, battle, preview, mode, power, speed, paused }) {
       <div className="battlefield" ref={field}>
         {impact && !activeBattle.result && <div className="impact-pulse" key={impact.id} />}
         <CombatEffects battle={activeBattle} speed={speed} paused={paused} />
+        {casting && (
+          <div className="boss-warning">
+            <Target size={18} aria-hidden="true" />
+            <div><strong>{casting.skill} incoming</strong><small>{BOSS_WARNINGS[casting.mechanic] || "Boss ultimate"}</small></div>
+          </div>
+        )}
         {activeBattle.units.map((u) => {
           const [x, y] = fighterPositions[u.side][u.slot];
           return (
@@ -613,6 +646,7 @@ function BattleArena({ combat, battle, preview, mode, power, speed, paused }) {
                 u.pose +
                 (u.hp <= 0 ? " fallen" : "") +
                 (u.boss ? " boss" : "") +
+                (casting === u ? " winding-up" : "") +
                 (u.side === "ally" && sigRelicTier(u.sigRelic) > 0
                   ? " sig-aura-t" + sigRelicTier(u.sigRelic)
                   : "")
@@ -734,15 +768,15 @@ function BattleArena({ combat, battle, preview, mode, power, speed, paused }) {
       )}
       <div className="arena-footer">
         <span>
-          <Shield size={13} /> {fmt(mode === "campaign" ? power : activeBattle.units
-            .filter((u) => u.side === "ally").reduce((n, u) => n + u.maxHp * 0.35 + u.atk * 4, 0))}{" "}
+          <Shield size={13} /> {fmt(Math.round(activeBattle.units
+            .filter((u) => u.side === "ally").reduce((n, u) => n + combatPower(u.maxHp, u.atk), 0)))}{" "}
           <small>SQUAD POWER</small>
         </span>
         <span className="enemy-power">
           <Swords size={13} />{" "}
-          {fmt(mode === "campaign" ? enemyPower(activeBattle.stage) : activeBattle.units
-            .filter((u) => u.side === "enemy").reduce((n, u) => n + u.maxHp * 0.35 + u.atk * 4, 0))}{" "}
-          <small>ENEMY POWER</small>
+          {mode === "guild" ? fmt(activeBattle.units.find((u) => u.guildBoss)?.maxHp || 0) : fmt(Math.round(activeBattle.units
+            .filter((u) => u.side === "enemy").reduce((n, u) => n + combatPower(u.maxHp, u.atk), 0)))}{" "}
+          <small>{mode === "guild" ? "BOSS HP" : "ENEMY POWER"}</small>
         </span>
       </div>
     </div>
@@ -809,6 +843,7 @@ function App() {
     boot.current = offline(s);
   }
   const [combat] = useState(createCombatStore);
+  const [feedback] = useState(createFeedback);
   function setBattle(next) {
     combat.set(next);
     setCurrentBattle(next);
@@ -853,11 +888,33 @@ function App() {
   const sr = useRef(save),
     rewarded = useRef(false),
     manual = useRef(null),
-    audio = useRef(null),
     toastTimer = useRef(null),
     importRef = useRef(null),
     bountyDialog = useRef(null);
   sr.current = save;
+  useEffect(() => {
+    const unlock = () => feedback.unlock(sr.current);
+    const mouseDown = (event) => {
+      if (event.pointerType === "mouse") unlock();
+    };
+    const tap = (event) => {
+      if (event.target.closest?.("button:not(:disabled), a[href]")) {
+        unlock();
+        feedback.play("tap", sr.current);
+      }
+    };
+    document.addEventListener("pointerdown", mouseDown, true);
+    document.addEventListener("pointerup", unlock, true);
+    document.addEventListener("keydown", unlock, true);
+    document.addEventListener("click", tap, true);
+    return () => {
+      document.removeEventListener("pointerdown", mouseDown, true);
+      document.removeEventListener("pointerup", unlock, true);
+      document.removeEventListener("keydown", unlock, true);
+      document.removeEventListener("click", tap, true);
+    };
+  }, [feedback]);
+  useEffect(() => feedback.sync(save), [feedback, save.sound, save.haptics]);
   const notify = (msg) => {
     setToast(msg);
     clearTimeout(toastTimer.current);
@@ -945,13 +1002,17 @@ function App() {
         battle = tickBattle(battle, COMBAT_STEP, sr.current.autoUlt, Math.random, command);
         return !battle.result;
       });
-      if (battle !== before) combat.set(battle);
+      if (battle !== before) {
+        combat.set(battle);
+        const cue = combatCue(battle.events, before.serial);
+        if (!battle.result && cue) feedback.play(cue, sr.current);
+      }
       if (battle.result) setCurrentBattle(battle);
       else frame = requestAnimationFrame(update);
     }
     frame = requestAnimationFrame(update);
     return () => cancelAnimationFrame(frame);
-  }, [combat, running, visible, currentBattle]);
+  }, [combat, feedback, running, visible, currentBattle]);
   useEffect(() => {
     if (!currentBattle?.result || rewarded.current) return;
     rewarded.current = true;
@@ -964,9 +1025,7 @@ function App() {
       setSave((s) => settleGuildBoss(s, currentBattle));
     else if (currentBattle.result === "victory")
       setSave((s) => victory(s, currentBattle.stage));
-    if (currentBattle.result === "victory" || currentBattle.result === "complete") {
-      chime(true);
-    }
+    feedback.play(currentBattle.result === "defeat" ? "defeat" : "victory", sr.current);
   }, [currentBattle?.result]);
   useEffect(() => {
     if (
@@ -981,28 +1040,12 @@ function App() {
     const t = setTimeout(() => startBattle(), 3500);
     return () => clearTimeout(t);
   }, [currentBattle?.mode, currentBattle?.result, save.stage, save.autoAdvance, modal, page]);
-  function chime(win = false) {
-    if (!sr.current.sound) return;
-    try {
-      audio.current ??= new (window.AudioContext ||
-        window.webkitAudioContext)();
-      const ctx = audio.current;
-      ctx.resume();
-      [0, 1, 2].forEach((_, i) => {
-        const o = ctx.createOscillator(),
-          g = ctx.createGain();
-        o.connect(g);
-        g.connect(ctx.destination);
-        o.frequency.value = (win ? 440 : 330) * [1, 1.25, 1.5][i];
-        g.gain.setValueAtTime(0.025, ctx.currentTime + i * 0.1);
-        g.gain.exponentialRampToValueAtTime(
-          0.001,
-          ctx.currentTime + i * 0.1 + 0.3,
-        );
-        o.start(ctx.currentTime + i * 0.1);
-        o.stop(ctx.currentTime + i * 0.1 + 0.3);
-      });
-    } catch {}
+  function toggleFeedback(key) {
+    if (key === "sound" && !sr.current.sound) {
+      feedback.unlock({ sound: true });
+      feedback.play("tap", { sound: true, haptics: false });
+    }
+    setSave((s) => ({ ...s, [key]: !s[key] }));
   }
   function startBattle(mode = "campaign", defend = false, bossId = null) {
     const current = combat.get();
@@ -1026,8 +1069,10 @@ function App() {
     setSummons(r.results);
     setRevealing(true);
     go({ modal: "summon" });
-    chime();
-    setTimeout(() => setRevealing(false), 1000);
+    setTimeout(() => {
+      setRevealing(false);
+      feedback.play(summonCue(r.results), sr.current);
+    }, 1000);
   }
   function claim() {
     const l = loot(sr.current);
@@ -1038,7 +1083,6 @@ function App() {
     notify(
       `Collected ${fmt(l.gold)} gold, ${fmt(l.essence)} essence, ${l.gems} Moonstones, and ${l.forgeTokens} Forge Tokens.`,
     );
-    chime();
   }
   function chooseHero(h) {
     if (slot !== null) {
@@ -1066,7 +1110,8 @@ function App() {
     stage = stageInfo(save.stage),
     squadCount = save.squad.filter(Boolean).length,
     campaignComplete = save.stage > CAMPAIGN_STAGES,
-    power = useMemo(() => squadPower(save), [save.squad, save.heroes, save.gear]),
+    breakdown = useMemo(() => squadPowerBreakdown(save), [save.squad, save.heroes, save.gear]),
+    power = breakdown.total,
     owned = useMemo(() => HEROES.filter((h) => save.heroes[h.id]), [save.heroes]),
     earned = loot(save),
     activeBattle = battle || (mode ? makeBattle(save, mode, false, guildBossId) : null),
@@ -1219,13 +1264,7 @@ function App() {
           <button
             className="icon-btn sound-btn"
             aria-label={save.sound ? "Mute sound" : "Enable sound"}
-            onClick={() => {
-              setSave((s) => ({ ...s, sound: !s.sound }));
-              if (!save.sound) {
-                sr.current = { ...save, sound: true };
-                chime();
-              }
-            }}
+            onClick={() => toggleFeedback("sound")}
           >
             {save.sound ? <Volume2 size={19} /> : <VolumeX size={19} />}
           </button>
@@ -1394,7 +1433,7 @@ function App() {
                     </>
                   )}
                   <BattleArena key={mode} combat={combat} battle={battle} preview={activeBattle}
-                    mode={mode} power={power} speed={save.speed} paused={Boolean(battle && !battle.result && !running)} />
+                    mode={mode} speed={save.speed} paused={Boolean(battle && !battle.result && !running)} />
                   <div className="battle-controls">
                     <div className="battle-toggles">
                       <button
@@ -1886,13 +1925,18 @@ function App() {
                       {synergy(save).map(([e, n]) => (
                         <span key={e}>
                           <Element name={e} />
-                          {e} <b>{n}/3</b>
+                          {e} <b>{n} / 3{breakdown.bond === e ? " · Active" : ""}</b>
                         </span>
                       ))}
                     </div>
                     <p className="quiet synergy-note">
-                      3 heroes of one element grant the entire squad +15%
-                      attack.
+                      {breakdown.bond
+                        ? `${breakdown.bond} bond: +15% squad attack (+${fmt(Math.round(breakdown.bonusAttack))} ATK).`
+                        : "Deploy 3 heroes of one element to unlock +15% squad attack."}
+                    </p>
+                    <p className="power-breakdown">
+                      {fmt(breakdown.hp)} HP · {fmt(breakdown.atk)} base ATK
+                      {breakdown.bonusAttack > 0 && ` + ${fmt(Math.round(breakdown.bonusAttack))} bond ATK`}
                     </p>
                   </div>
                   <div className="section-title">
@@ -2359,7 +2403,6 @@ function App() {
                             disabled={!sigReady}
                             onClick={() => {
                               setSave((s) => upgradeSigRelic(s, h.id));
-                              chime(true);
                               notify(
                                 sigLevel === null
                                   ? `${sigInfo.name} unlocked (+0)!`
@@ -2379,6 +2422,16 @@ function App() {
                       );
                     })()}
                     <h3 className="equipment-heading">Hero equipment</h3>
+                    {isOwned && (
+                      <button className="secondary-button full" onClick={() => {
+                        const before = sr.current;
+                        const next = autoEquipBest(before, h.id);
+                        if (next !== before) setSave(next);
+                        notify(next === before ? "No stronger gear available." : "Best available gear equipped.");
+                      }}>
+                        <Shield size={16} /> Auto-Equip Best Gear
+                      </button>
+                    )}
                     <EquipmentPicker
                       save={save}
                       hero={h}
@@ -2408,7 +2461,6 @@ function App() {
                       }
                       onClick={() => {
                         setSave((s) => levelUp(s, h.id));
-                        chime();
                       }}
                     >
                       <ArrowUp size={17} />{" "}
@@ -2573,6 +2625,17 @@ function App() {
                 <h2>Make yourself at home.</h2>
                 <p>Your journey is saved automatically on this device.</p>
                 <div className="settings-actions">
+                  {[["sound", "Sound"], ["haptics", "Haptics"]].map(([key, label]) => (
+                    <button
+                      key={key}
+                      className="secondary-button full"
+                      aria-label={label}
+                      aria-pressed={save[key]}
+                      onClick={() => toggleFeedback(key)}
+                    >
+                      {label}: {save[key] ? "On" : "Off"}
+                    </button>
+                  ))}
                   <button
                     className="secondary-button full"
                     onClick={() => {

@@ -1,12 +1,13 @@
 import { addGear, GEAR_SLOTS } from "./gear.js";
 import { WAVE4_ENEMIES, WAVE4_HEROES } from "./wave4.js";
 import { GUILD_BOSSES, WAVE5_HEROES, WAVE5_TOWER_ENEMIES } from "./wave5.js";
+import { balanceHero } from "./balance.js";
 
 const utcDay = (now) => new Date(now).toISOString().slice(0, 10);
 const integer = (value, max = Number.MAX_SAFE_INTEGER) =>
   Number.isSafeInteger(value) ? Math.max(0, Math.min(max, value)) : 0;
 const TOWER_ENEMIES = [...WAVE4_ENEMIES, ...WAVE5_TOWER_ENEMIES];
-const ARENA_HEROES = [...WAVE4_HEROES, ...WAVE5_HEROES];
+const ARENA_HEROES = [...WAVE4_HEROES, ...WAVE5_HEROES].map(balanceHero);
 const themes = [...new Set(TOWER_ENEMIES.map((e) => e.theme))];
 const towerGear = ["mythic", "celestial"].flatMap((tier) =>
   GEAR_SLOTS.map((slot) => `${tier}-${slot.toLowerCase()}`),
@@ -152,6 +153,7 @@ export function cleanModes(raw, s, now) {
 }
 
 export function towerFloor(floor) {
+  const scale = 0.42 + (floor - 1) * 0.055 + Math.sqrt(floor - 1) * 0.02;
   const theme = themes[Math.floor((floor - 1) / 5) % themes.length];
   const pool = TOWER_ENEMIES.filter((e) => e.theme === theme && !e.boss);
   const boss =
@@ -168,7 +170,8 @@ export function towerFloor(floor) {
     theme,
     boss,
     enemies: boss ? [boss, ...enemies] : enemies,
-    scale: 0.42 + (floor - 1) * 0.055 + Math.sqrt(floor - 1) * 0.02,
+    scale,
+    targetPower: 1700 * scale * (boss ? 1.09 : 1),
   };
 }
 export function towerRewards(floor) {
@@ -224,10 +227,14 @@ export function claimTowerGear(s, gear) {
 
 export function arenaOpponent(arena) {
   const tier = arenaTier(arena.rating);
+  const next = ARENA_TIERS[ARENA_TIERS.indexOf(tier) + 1];
   const pool = ARENA_HEROES.filter((h) => tier.worlds.includes(h.universe));
   const offset = (arena.matches % pool.length) * 3;
   const tank = pool.find((h) => h.role === "Tank");
   const lineup = pool.filter((h) => h !== tank);
+  const scale = next
+    ? tier.scale + (next.scale - tier.scale) * (arena.rating - tier.floor) / (next.floor - tier.floor)
+    : tier.scale * (1 + Math.min(arena.rating - tier.floor, 200) / 500);
   return {
     name: tier.squad,
     tier,
@@ -238,7 +245,8 @@ export function arenaOpponent(arena) {
         (_, i) => lineup[(offset + i) % lineup.length],
       ),
     ],
-    scale: tier.scale * (1 + Math.min(arena.rating - tier.floor, 200) / 500),
+    scale,
+    targetPower: 1760 * scale,
   };
 }
 export function setArenaDefense(s, slot, id) {

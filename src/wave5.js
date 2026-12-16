@@ -362,7 +362,7 @@ export const GUILD_BOSSES = guildBossRows.map((row, i) => {
   return {
     ...profile(40 + i, role, effect, 860),
     hp: 10_000_000,
-    atk: 112 + i * 8,
+    atk: [108, 124, 132, 116][i],
     id,
     name,
     role,
