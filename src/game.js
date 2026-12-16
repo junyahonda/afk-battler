@@ -32,8 +32,8 @@ export const ELEMENTS = {
 export const HEROES = [
   {
     id: "aurel",
-    name: "Aurel",
-    title: "The Dawnwarden",
+    name: "Dawnwarden",
+    title: "Keeper of First Light",
     role: "Tank",
     element: "Light",
     rarity: "Epic",
@@ -47,7 +47,7 @@ export const HEROES = [
   },
   {
     id: "lyra",
-    name: "Lyra",
+    name: "Wildwood Archer",
     title: "Whisper of the Wild",
     role: "Ranger",
     element: "Grove",
@@ -62,8 +62,8 @@ export const HEROES = [
   },
   {
     id: "mira",
-    name: "Mira",
-    title: "The Winter Star",
+    name: "Winter Star",
+    title: "Glacial Spellweaver",
     role: "Mage",
     element: "Tide",
     rarity: "Rare",
@@ -77,8 +77,8 @@ export const HEROES = [
   },
   {
     id: "kael",
-    name: "Kael",
-    title: "Cinderfoot",
+    name: "Cinderfoot",
+    title: "Emberblade Scout",
     role: "Assassin",
     element: "Flame",
     rarity: "Rare",
@@ -92,8 +92,8 @@ export const HEROES = [
   },
   {
     id: "flora",
-    name: "Flora",
-    title: "The Bloomkeeper",
+    name: "Bloomkeeper",
+    title: "Healer of the Glade",
     role: "Support",
     element: "Grove",
     rarity: "Epic",
@@ -107,7 +107,7 @@ export const HEROES = [
   },
   {
     id: "nyx",
-    name: "Nyx",
+    name: "Veil Sorceress",
     title: "Beyond the Veil",
     role: "Mage",
     element: "Void",
@@ -122,7 +122,7 @@ export const HEROES = [
   },
   {
     id: "sol",
-    name: "Solenne",
+    name: "Ashen Knight",
     title: "The Ashen Oath",
     role: "Tank",
     element: "Flame",
@@ -137,8 +137,8 @@ export const HEROES = [
   },
   {
     id: "vex",
-    name: "Vexa",
-    title: "Stormchaser",
+    name: "Stormchaser",
+    title: "Blade of the Rift",
     role: "Assassin",
     element: "Void",
     rarity: "Epic",
@@ -152,7 +152,7 @@ export const HEROES = [
   },
   {
     id: "oak",
-    name: "Orin",
+    name: "Mountain Guardian",
     title: "Heart of the Mountain",
     role: "Tank",
     element: "Grove",
@@ -167,8 +167,8 @@ export const HEROES = [
   },
   {
     id: "lune",
-    name: "Lunara",
-    title: "The Moon Oracle",
+    name: "Moon Oracle",
+    title: "Seer by Moonlight",
     role: "Support",
     element: "Light",
     rarity: "Legendary",
@@ -182,8 +182,8 @@ export const HEROES = [
   },
   {
     id: "taro",
-    name: "Tarin",
-    title: "Tidewalker",
+    name: "Tidewalker",
+    title: "Archer of the Shallows",
     role: "Ranger",
     element: "Tide",
     rarity: "Rare",
@@ -197,8 +197,8 @@ export const HEROES = [
   },
   {
     id: "shade",
-    name: "Sable",
-    title: "The Silent Thorn",
+    name: "Silent Thorn",
+    title: "Stalker of the Briars",
     role: "Assassin",
     element: "Grove",
     rarity: "Epic",

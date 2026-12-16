@@ -6,7 +6,7 @@ import { WAVE5_ENEMIES } from "./wave5.js";
 const cast = [
   [
     "plumbo",
-    "Odran Ironwell",
+    "Mushroom Plumber",
     "The Pipe Dream",
     "Tank",
     "Tide",
@@ -17,7 +17,7 @@ const cast = [
   ],
   [
     "zappit",
-    "Lumenfox",
+    "Thunder Mouse",
     "Pocket Thunder",
     "Mage",
     "Light",
@@ -28,7 +28,7 @@ const cast = [
   ],
   [
     "emberling",
-    "Emberling",
+    "Flame Tail",
     "The Spicy Companion",
     "Mage",
     "Flame",
@@ -39,7 +39,7 @@ const cast = [
   ],
   [
     "shellzen",
-    "Sular of the Reeds",
+    "Ancient Shell",
     "Master of the Half-Shell",
     "Tank",
     "Tide",
@@ -50,7 +50,7 @@ const cast = [
   ],
   [
     "shrooma",
-    "Mora Sporehealer",
+    "Mushroom Squire",
     "The Spore Guard",
     "Support",
     "Grove",
@@ -61,7 +61,7 @@ const cast = [
   ],
   [
     "peony",
-    "Princess Elowen",
+    "Mushroom Princess",
     "Royal Tech Support",
     "Support",
     "Light",
@@ -72,7 +72,7 @@ const cast = [
   ],
   [
     "reed",
-    "Reed",
+    "Hylian Archer",
     "Hero of Mostly Time",
     "Ranger",
     "Grove",
@@ -83,7 +83,7 @@ const cast = [
   ],
   [
     "puffin",
-    "Puffin",
+    "Star Eater",
     "The Dream Eater",
     "Mage",
     "Void",
@@ -94,7 +94,7 @@ const cast = [
   ],
   [
     "dash",
-    "Dash Cobalt",
+    "Blue Blur",
     "Late for Everything",
     "Assassin",
     "Tide",
@@ -105,7 +105,7 @@ const cast = [
   ],
   [
     "nova",
-    "Nova Brass",
+    "Armored Bounty Hunter",
     "The Bounty Queen",
     "Ranger",
     "Flame",
@@ -116,7 +116,7 @@ const cast = [
   ],
   [
     "grimm",
-    "Darian Greyfen",
+    "White Wolf",
     "The Contractually Obliged",
     "Assassin",
     "Void",
@@ -127,7 +127,7 @@ const cast = [
   ],
   [
     "bloomjaw",
-    "Bloomjaw",
+    "Seed Dinosaur",
     "The Garden Variety",
     "Tank",
     "Grove",
@@ -138,7 +138,7 @@ const cast = [
   ],
   [
     "baldric",
-    "Dalen Sunstrike",
+    "One Punch Hero",
     "One More Push-Up",
     "Assassin",
     "Light",
@@ -149,7 +149,7 @@ const cast = [
   ],
   [
     "kumo",
-    "Kumo",
+    "Earth's Defender",
     "The Hungry Ascendant",
     "Tank",
     "Flame",
@@ -160,7 +160,7 @@ const cast = [
   ],
   [
     "noodle",
-    "Noodle",
+    "Ramen Ninja",
     "Hidden Village Delivery",
     "Assassin",
     "Flame",
@@ -171,7 +171,7 @@ const cast = [
   ],
   [
     "shiro",
-    "Shiro",
+    "Masked Sensei",
     "The Late Sensei",
     "Assassin",
     "Tide",
@@ -182,7 +182,7 @@ const cast = [
   ],
   [
     "mossoro",
-    "Kesren of the Three Blades",
+    "Three Sword Master",
     "Three Blades, No Compass",
     "Assassin",
     "Grove",
@@ -193,7 +193,7 @@ const cast = [
   ],
   [
     "skipper",
-    "Skipper Sol",
+    "Stretch Captain",
     "The Stretch Goal",
     "Tank",
     "Light",
@@ -204,7 +204,7 @@ const cast = [
   ],
   [
     "panterra",
-    "Nysera Duskmantle",
+    "Vibranium Monarch",
     "The Velvet Regent",
     "Assassin",
     "Void",
@@ -215,7 +215,7 @@ const cast = [
   ],
   [
     "captain",
-    "Captain Isolde Venn",
+    "Star Shield",
     "The First-ish Avenger",
     "Tank",
     "Light",
@@ -226,7 +226,7 @@ const cast = [
   ],
   [
     "brassman",
-    "Aldren Brassward",
+    "Iron Avenger",
     "The Self-Made Suit",
     "Ranger",
     "Flame",
@@ -237,7 +237,7 @@ const cast = [
   ],
   [
     "grumble",
-    "Grumble",
+    "Green Giant",
     "You Wouldn’t Like Him Mild",
     "Tank",
     "Grove",
@@ -248,7 +248,7 @@ const cast = [
   ],
   [
     "lokum",
-    "Veyric of the Veil",
+    "Trickster Prince",
     "The Fine Print",
     "Mage",
     "Void",
@@ -259,7 +259,7 @@ const cast = [
   ],
   [
     "thundra",
-    "Maera Stormhand",
+    "Thunder Goddess",
     "The Forecast",
     "Tank",
     "Light",
@@ -270,7 +270,7 @@ const cast = [
   ],
   [
     "raven",
-    "Corvin Nightwatch",
+    "Dark Knight",
     "The Night Shift",
     "Assassin",
     "Void",
@@ -281,7 +281,7 @@ const cast = [
   ],
   [
     "supernova",
-    "Ilyan Sunward",
+    "Man of Steel",
     "The Daily Planetary",
     "Tank",
     "Light",
@@ -292,7 +292,7 @@ const cast = [
   ],
   [
     "jester",
-    "Vesper of the Painted Court",
+    "Clown Prince",
     "The Laughing Matter",
     "Mage",
     "Void",
@@ -303,7 +303,7 @@ const cast = [
   ],
   [
     "aquill",
-    "Neris Deepcrown",
+    "Ocean King",
     "The Fish Whisperer",
     "Support",
     "Tide",
@@ -314,7 +314,7 @@ const cast = [
   ],
   [
     "highnoon",
-    "Marshal Dain Flint",
+    "High Noon Gunslinger",
     "The Last Appointment",
     "Ranger",
     "Flame",
@@ -325,7 +325,7 @@ const cast = [
   ],
   [
     "ticktock",
-    "Tick Tock",
+    "Time Jumper",
     "The Time Tourist",
     "Assassin",
     "Light",
@@ -336,7 +336,7 @@ const cast = [
   ],
   [
     "profape",
-    "Professor Orvek",
+    "Lunar Scientist",
     "The Lunar Thesis",
     "Tank",
     "Tide",
@@ -347,7 +347,7 @@ const cast = [
   ],
   [
     "velvet",
-    "Selka Nightarrow",
+    "Venom Sniper",
     "The Long Goodbye",
     "Ranger",
     "Void",
@@ -358,7 +358,7 @@ const cast = [
   ],
   [
     "genleaf",
-    "Tavren Willowsteel",
+    "Cyborg Ninja",
     "The Cyber Bonsai",
     "Assassin",
     "Grove",
@@ -369,7 +369,7 @@ const cast = [
   ],
   [
     "astra",
-    "Sereth of the Outer Sky",
+    "Astral Sorcerer",
     "The Space Between",
     "Mage",
     "Void",
@@ -380,7 +380,7 @@ const cast = [
   ],
   [
     "webster",
-    "Iven Silkstrand",
+    "Web-Slinger",
     "Your Friendly Local Courier",
     "Ranger",
     "Grove",
@@ -391,7 +391,7 @@ const cast = [
   ],
   [
     "veteran",
-    "Sergeant Hale Torr",
+    "Old Soldier",
     "Still Got It",
     "Ranger",
     "Tide",
@@ -402,8 +402,8 @@ const cast = [
   ],
   [
     "lebronze",
-    "Darro Brightcourt",
-    "The Court King",
+    "Court King",
+    "Master of the Royal Slam",
     "Tank",
     "Light",
     "Legendary",
@@ -413,7 +413,7 @@ const cast = [
   ],
   [
     "goalia",
-    "Vessa Greenfield",
+    "Little Magician",
     "The Golden Boot",
     "Assassin",
     "Grove",
@@ -424,7 +424,7 @@ const cast = [
   ],
   [
     "uspark",
-    "Ivar Brightstride",
+    "Lightning Sprinter",
     "The Finish Line",
     "Assassin",
     "Light",
@@ -435,7 +435,7 @@ const cast = [
   ],
   [
     "serenna",
-    "Maris Seacourt",
+    "Queen of Aces",
     "Queen of the Court",
     "Ranger",
     "Tide",
@@ -446,7 +446,7 @@ const cast = [
   ],
   [
     "elplex",
-    "Bren the Mauler",
+    "Ring Grappler",
     "The Main Event",
     "Tank",
     "Void",
@@ -457,7 +457,7 @@ const cast = [
   ],
   [
     "homerun",
-    "Halden Longbat",
+    "Home Run Hitter",
     "The Grand Slambard",
     "Ranger",
     "Grove",
@@ -468,7 +468,7 @@ const cast = [
   ],
   [
     "aria",
-    "Elira Goldvoice",
+    "Whistle Register",
     "The High Note",
     "Support",
     "Light",
@@ -490,7 +490,7 @@ const cast = [
   ],
   [
     "bobmoss",
-    "Oren Greenbrush",
+    "Happy Trees Painter",
     "Happy Little Accidents",
     "Support",
     "Grove",
@@ -501,7 +501,7 @@ const cast = [
   ],
   [
     "rickle",
-    "Varric Tidemark",
+    "Portal Scientist",
     "Questionable Science",
     "Mage",
     "Tide",
@@ -512,7 +512,7 @@ const cast = [
   ],
   [
     "johnny",
-    "Sir Jawline",
+    "Pompadour Showoff",
     "The Beautifully Confused",
     "Tank",
     "Flame",
@@ -523,7 +523,7 @@ const cast = [
   ],
   [
     "groove",
-    "Tallis Verdant Chord",
+    "Verdant DJ",
     "The Drop",
     "Support",
     "Grove",
@@ -610,7 +610,7 @@ export const ENEMIES = [
   ["crab", "Coral Claw", "Tank", "Tide", "Crushing Tide", "#77b2b5", "claw"],
   [
     "bandit",
-    "Mask Bandit",
+    "Masked Bandit",
     "Assassin",
     "Void",
     "Cheap Shot",
@@ -626,7 +626,7 @@ export const ENEMIES = [
     "#c9b77d",
     "cannon",
   ],
-  ["slime", "Jelly Jinx", "Mage", "Tide", "Jellyquake", "#7dc3b6", "orb"],
+  ["slime", "Jelly Slime", "Mage", "Tide", "Jellyquake", "#7dc3b6", "orb"],
   [
     "pumpkin",
     "Harvest Guardian",
@@ -636,7 +636,7 @@ export const ENEMIES = [
     "#dba268",
     "hammer",
   ],
-  ["bat", "Velvet Fang", "Assassin", "Void", "Blood Moon", "#b88daa", "claw"],
+  ["bat", "Bloodfang Bat", "Assassin", "Void", "Blood Moon", "#b88daa", "claw"],
   [
     "scarecrow",
     "Straw Hexer",
@@ -648,7 +648,7 @@ export const ENEMIES = [
   ],
   [
     "mimic",
-    "Chest Impostor",
+    "Treasure Mimic",
     "Assassin",
     "Light",
     "False Fortune",
@@ -678,7 +678,7 @@ export const ENEMIES = [
   ],
   [
     "king",
-    "The Hollow Guardian",
+    "Hollow Guardian",
     "Tank",
     "Grove",
     "Hollow Reckoning",
@@ -697,7 +697,7 @@ export const ENEMIES = [
   ],
   [
     "eclipse",
-    "The Last Eclipse",
+    "Last Eclipse",
     "Mage",
     "Void",
     "Starless Night",

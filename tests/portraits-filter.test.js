@@ -55,11 +55,11 @@ test("hero collection filters cleanly by Owned, Not Owned, role, universe, and s
 
   const searchedOwned = filterHeroCollection(HEROES, save.heroes, {
     ownership: "Owned",
-    query: "lyra",
+    query: "wildwood archer",
   });
   assert.deepEqual(searchedOwned.map((h) => h.id), ["lyra"]);
   assert.deepEqual(
-    filterHeroCollection(HEROES, save.heroes, { ownership: "Not Owned", query: "lyra" }),
+    filterHeroCollection(HEROES, save.heroes, { ownership: "Not Owned", query: "wildwood archer" }),
     [],
   );
 });
