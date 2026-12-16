@@ -7,6 +7,7 @@ import { GEAR_SLOTS, gearById, starterGear, gearStats, equippedSets } from "./ge
 import { cleanBounties, isDispatched } from "./bounties.js";
 import { arenaOpponent, cleanModes, freshModes, guildAttemptsLeft, guildEncounter, towerFloor } from "./modes.js";
 import { MAX_SIG_RELIC, sigRelicBonus } from "./relics.js";
+import { balanceHero, combatPower, scaleEnemyPower } from "./balance.js";
 export { ENEMIES, RELICS };
 const LEGACY_SAVE_KEY = "everdawn-save-v1";
 export const SAVE_KEY = "everdawn-save-v5";
@@ -215,7 +216,7 @@ export const HEROES = [
   ...WAVE4_HEROES,
   ...WAVE5_HEROES,
 ].map((h, i) => ({
-  ...h,
+  ...balanceHero(h),
   universe: h.universe || (i < 12 ? "Everdawn" : "Rift Classics"),
   basic: h.basic || `${h.element} strike`,
   effect: combatEffect(h),
@@ -262,7 +263,8 @@ export function freshSave(now = Date.now()) {
     autoAdvance: true,
     autoUlt: true,
     speed: 1,
-    sound: false,
+    sound: true,
+    haptics: true,
   };
 }
 export function cleanSave(raw, now = Date.now()) {
@@ -368,17 +370,16 @@ export function cleanSave(raw, now = Date.now()) {
   for (const k of ["lastSeen", "lastClaim"])
     s[k] = Math.min(now, num(raw[k], now, Number.MAX_SAFE_INTEGER));
   s.lastDaily = typeof raw.lastDaily === "string" ? raw.lastDaily : "";
-  for (const k of ["autoAdvance", "autoUlt", "sound"])
+  for (const k of ["autoAdvance", "autoUlt", "sound", "haptics"])
     s[k] = typeof raw[k] === "boolean" ? raw[k] : s[k];
   s.speed = [1, 2, 3, 4].includes(raw.speed) ? raw.speed : 1;
   return s;
 }
-// Ignore presence-only timestamps when deciding whether another tab changed gameplay.
 export function sameProgress(a, b) {
-  const fingerprint = (s) =>
-    JSON.stringify(cleanSave(s), (key, value) =>
-      key === "lastSeen" ? undefined : value,
-    );
+  const fingerprint = (s) => {
+    const { lastSeen, sound, haptics, ...progress } = cleanSave(s);
+    return JSON.stringify(progress);
+  };
   return fingerprint(a) === fingerprint(b);
 }
 export function stats(h, owned = { level: 1, stars: 1 }, inventory = []) {
@@ -450,14 +451,66 @@ export function setFormationSlot(s, slot, id = null) {
   trimFormation(squad);
   return squad.length ? { ...s, squad } : s;
 }
+const BOND_ATTACK_BONUS = 0.15;
+const activeBond = (s) => synergy(s).find(([, count]) => count >= 3)?.[0];
+
+export function autoEquipBest(s, id) {
+  const h = heroById(id), o = s.heroes[id];
+  if (!h || !o) return s;
+  const unavailable = new Set(Object.entries(s.heroes)
+    .filter(([hero]) => hero !== id)
+    .flatMap(([, owned]) => Object.values(owned.equipment || {})));
+  const bestByBase = new Map();
+  for (const item of s.gear) {
+    if (unavailable.has(item.uid)) continue;
+    if (!bestByBase.has(item.base) || item.level > bestByBase.get(item.base).level) {
+      bestByBase.set(item.base, item);
+    }
+  }
+  const items = [...bestByBase.values()];
+  const choices = GEAR_SLOTS.map((slot) => items.filter((item) => gearById(item.base).slot === slot));
+  const attackBonus = s.squad.includes(id) && activeBond(s) ? BOND_ATTACK_BONUS : 0;
+  let best;
+  const evaluate = (equipment, inventory) => {
+    const { hp, atk } = stats(h, { ...o, equipment }, inventory);
+    return combatPower(hp, atk + atk * attackBonus);
+  };
+  let score = evaluate(o.equipment, s.gear);
+  const equipment = {};
+  function search(index) {
+    if (index === GEAR_SLOTS.length) {
+      const next = evaluate(equipment, items);
+      if (next > score) {
+        score = next;
+        best = { ...equipment };
+      }
+      return;
+    }
+    const slot = GEAR_SLOTS[index];
+    if (!choices[index].length) search(index + 1);
+    for (const item of choices[index]) {
+      equipment[slot] = item.uid;
+      search(index + 1);
+    }
+  }
+  search(0);
+  return best ? { ...s, heroes: { ...s.heroes, [id]: { ...o, equipment: best } } } : s;
+}
+
+export function squadPowerBreakdown(s) {
+  let hp = 0, atk = 0;
+  for (const id of s.squad) {
+    if (!id) continue;
+    const st = stats(heroById(id), s.heroes[id], s.gear);
+    hp += st.hp;
+    atk += st.atk;
+  }
+  const bond = activeBond(s);
+  const bonusAttack = bond ? atk * BOND_ATTACK_BONUS : 0;
+  return { hp, atk, bond, bonusAttack, total: Math.round(combatPower(hp, atk + bonusAttack)) };
+}
 export function squadPower(s) {
-  return Math.round(
-    s.squad.reduce((v, id) => {
-      if (!id) return v;
-      const st = stats(heroById(id), s.heroes[id], s.gear);
-      return v + st.hp * 0.12 + st.atk * 2.5;
-    }, 0),
-  );
+  return squadPowerBreakdown(s).total;
 }
 export function synergy(s) {
   const counts = {};
@@ -659,10 +712,14 @@ export function claimLoot(s, now = Date.now()) {
   };
 }
 export function enemyPower(stage) {
-  return Math.round(1350 * stageScale(stage) * (stage % 10 === 0 ? 1.3 : 1));
+  return Math.round(1350 * stageScale(stage) * (stage % 10 === 0 ? 1.15 : 1));
 }
 function stageScale(stage) {
-  return 1.12 ** Math.min(stage - 1, 29) * 1.015 ** Math.max(0, stage - 30);
+  const steps = Math.max(0, stage - 1);
+  const growth = [1.115, 1.095, 1.075, 1.05, 1.03];
+  return growth.reduce((scale, rate, chapter) =>
+    scale * rate ** Math.max(0, Math.min(10, steps - chapter * 10)), 1
+  ) * 1.015 ** Math.max(0, steps - 50);
 }
 export function offline(s, now = Date.now()) {
   const seconds = Math.min(43200, Math.max(0, (now - s.lastSeen) / 1000));
@@ -696,7 +753,7 @@ export function makeBattle(s, mode = "campaign", defend = false, bossId = null) 
   const squad = mode === "arena" && defend
     ? s.arena.defense.map((id) => id && !isDispatched(s, id) ? id : null)
     : s.squad;
-  const bonus = synergy({ ...s, squad }).some(([, n]) => n >= 3) ? 1.15 : 1;
+  const bonus = activeBond({ ...s, squad }) ? 1 + BOND_ATTACK_BONUS : 1;
   const allies = squad.map((id, i) => {
     if (!id) return null;
     const h = heroById(id),
@@ -744,13 +801,13 @@ export function makeBattle(s, mode = "campaign", defend = false, bossId = null) 
     state = { mode: "campaign", stage: s.stage };
   }
   const enemies = encounter.enemies.map((h, i) => {
-    const big = Boolean(h.boss), mult = encounter.scale;
+    const big = Boolean(h.boss);
     const hp = h.guildBoss
       ? h.hp
-      : Math.round(h.hp * mult * (big ? (state.floor % 10 === 0 ? 4 : 3.4) : 0.78));
+      : Math.round(h.hp * (big ? (state.floor % 10 === 0 ? 3.7 : 3.4) : 0.78));
     const atk = h.guildBoss
       ? h.atk
-      : h.atk * mult * (big ? 1.25 : 0.65);
+      : h.atk * (big ? 1.25 : 0.65);
     return {
       ...h,
       id: "enemy-" + i,
@@ -767,7 +824,9 @@ export function makeBattle(s, mode = "campaign", defend = false, bossId = null) 
       boss: big,
     };
   });
-  return { ...state, units: [...allies, ...enemies], elapsed: 0, events: [], serial: 0, result: null };
+  const targetPower = mode === "campaign" ? enemyPower(s.stage)
+    : mode === "tower" || mode === "arena" ? encounter.targetPower : null;
+  return { ...state, units: [...allies, ...(targetPower ? scaleEnemyPower(enemies, targetPower) : enemies)], elapsed: 0, events: [], serial: 0, result: null };
 }
 function campaignEncounter(stage) {
   const boss = stage % 10 === 0,
@@ -777,7 +836,6 @@ function campaignEncounter(stage) {
     legacyEnemies = ENEMIES.filter((e) => !e.boss && !e.chapter && !e.theme);
   const pool = regional || legacyEnemies.slice(chapter <= 4 ? 0 : 20);
   return {
-    scale: 0.72 * stageScale(stage),
     enemies: Array.from({ length: boss ? 3 : 5 }, (_, i) =>
       boss && i === 0
         ? wave ? chapterBosses.find((e) => e.id === wave.boss) : chapterBosses[chapter - 1]
@@ -824,6 +882,21 @@ export function tickBattle(
       crit,
       until: n.elapsed + 0.65,
     });
+  const charge = (u, amount) => {
+    if (u.boss && u.energy < 100 && u.energy + amount >= 100) {
+      u.castAt = n.elapsed + 0.8;
+    }
+    u.energy = Math.min(100, u.energy + amount);
+  };
+  const shield = (u, amount, color) => {
+    u.shield += amount;
+    if (Math.round(amount) > 0) emit("shield", u, "◇ +" + Math.round(amount), color);
+  };
+  const heal = (u, amount) => {
+    const restored = Math.min(amount, u.maxHp - u.hp);
+    u.hp += restored;
+    if (Math.round(restored) > 0) emit("heal", u, "+" + Math.round(restored), "#a5f7bc");
+  };
   for (const u of n.units) {
     if (u.hp <= 0) continue;
     if (u.stunned > 0) {
@@ -845,6 +918,7 @@ export function tickBattle(
     if (!foes.length) break;
     const ult =
       u.energy >= 100 && (u.side === "enemy" || auto || manual === u.id);
+    if (ult && u.castAt > n.elapsed + 1e-8) continue;
     if (u.cooldown > 0 && !ult) continue;
     const technique = !ult && u.technique &&
       ((u.attacks = (u.attacks || 0) + 1) % (u.cadence || 3) === 0);
@@ -855,23 +929,25 @@ export function tickBattle(
     if (ult) {
       emit("skill", u, u.skill, u.color, true);
       u.energy = sig.ultRefund;
+      u.castAt = null;
       if (sig.ultShield > 0) {
-        u.shield += u.maxHp * sig.ultShield;
+        shield(u, u.maxHp * sig.ultShield, "#f5d78c");
         emit("status", u, "SIG AEGIS", "#f5d78c");
       }
     } else {
-      u.energy = Math.min(100, u.energy + 19);
+      charge(u, 19);
       if (technique) emit("skill", u, u.technique, u.color);
     }
     let singled;
     if (ult && u.mechanic === "rerun") {
       const weakest = friends.reduce((a, v) => v.hp / v.maxHp < a.hp / a.maxHp ? v : a);
       for (const t of friends) {
-        t.shield = Math.max(t.shield, t.maxHp * 0.2);
+        const capacity = t.guildBoss ? t.atk * 12 : t.maxHp * 0.2;
+        shield(t, Math.max(0, capacity - t.shield), "#a6e1ff");
         emit("status", t, "RERUN SHIELD", u.color);
         effect(u, t, true);
       }
-      weakest.hp = Math.min(weakest.maxHp, weakest.hp + weakest.maxHp * 0.25);
+      heal(weakest, weakest.guildBoss ? weakest.atk * 16 : weakest.maxHp * 0.25);
       continue;
     }
     if (ult && u.mechanic === "lag") {
@@ -891,18 +967,15 @@ export function tickBattle(
     }
     if (ult && u.role === "Support") {
       for (const t of friends) {
-        const heal = Math.round(u.atk * (u.ultimatePower || 4.2) * sig.skillMult);
-        t.hp = Math.min(t.maxHp, t.hp + heal);
+        heal(t, Math.round(u.atk * (u.ultimatePower || 4.2) * sig.skillMult));
         if (u.ultimatePower && t !== u)
-          t.energy = Math.min(100, t.energy + (u.recharge || 6));
-        emit("heal", t, "+" + heal, "#8ce8a9");
+          charge(t, u.recharge || 6);
         effect(u, t, true);
       }
       continue;
     }
     if (ult && u.role === "Tank") {
-      u.shield += u.maxHp * ((u.shieldPercent || 35) / 100);
-      emit("status", u, "SHIELD", u.color);
+      shield(u, u.guildBoss ? u.atk * 12 : u.maxHp * ((u.shieldPercent || 35) / 100), "#a6e1ff");
       effect(u, u, true);
     }
     const targets =
@@ -932,7 +1005,7 @@ export function tickBattle(
       if (n.mode === "guild" && t.guildBoss && u.side === "ally") {
         n.damageDealt = (n.damageDealt || 0) + dmg + absorb;
       }
-      t.energy = Math.min(100, t.energy + 8);
+      charge(t, 8);
       t.pose = "hit";
       t.poseUntil = n.elapsed + 0.28;
       effect(u, t, ult, technique, crit);
@@ -961,8 +1034,7 @@ export function tickBattle(
           emit("status", t, "SLOW", u.color);
         }
         if (u.signature === "drain") {
-          u.hp = Math.min(u.maxHp, u.hp + dmg * 0.35);
-          emit("heal", u, "+" + Math.round(dmg * 0.35), "#8ce8a9");
+          heal(u, dmg * 0.35);
         }
       }
     }

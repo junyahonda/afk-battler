@@ -4,10 +4,11 @@ A mobile-first, local-save AFK auto-battler at **https://afk.junyahonda.com**. N
 
 ## Play
 
-- Start a campaign battle. Attacks and (by default) ultimates are automatic. Tap Auto to switch to manual ultimates, then tap a charged hero. Speed cycles through 1×, 2×, and 3×.
-- Recruit from 308 original fantasy and pop-culture-parody heroes with distinct portraits, roles, elements, stats, signature abilities, and combat effects. The codex contains 112 enemies across the 120-stage Campaign and Rift Tower. Wave 4 heroes use signature skills on every second, third, or fourth basic attack, alongside their charged ultimate.
+- Start a campaign battle. Attacks and (by default) ultimates are automatic. Tap Auto to switch to manual ultimates, then tap a charged hero. Speed cycles through 1×, 2×, 3×, and 4×. Bosses show a wind-up before their ultimates.
+- Recruit from 405 original fantasy and pop-culture-parody heroes with distinct portraits, roles, elements, stats, signature abilities, and combat effects. The codex covers enemies across the 120-stage Campaign, Rift Tower, and Guild Hunts. Later recruits can use signature skills every second, third, or fourth basic attack, alongside their charged ultimate.
 - Summon for 300 Moonstones, or 2,700 for ten. Rates: Rare 72%, Epic 24%, Legendary 4%. The 50th pull since the last Legendary is guaranteed Legendary. Duplicates become ascension copies.
 - Upgrade heroes with gold and essence; ascend with duplicate copies. Deploy three of one element for +15% squad attack. Formation changes apply to the next battle.
+- Use Auto-Equip Best Gear in a hero's details to optimize that hero's equipment and set bonuses without taking another hero's gear. Formation shows the active bond and its contribution to squad attack.
 - Discover one of 12 relics every third stage. Duplicate relics become Stardust. Equip relics through hero details and upgrade them in Heroes → Relics. Gold and Stardust are consumed by forging.
 - Gold, essence, and Moonstones accumulate while away for up to 12 hours. After your first victory, auto-advance also clears safely outpowered stages every 90 seconds, up to 40 per return. Offline progression is an estimated safe-power simulation; foreground battles use the real-time engine.
 - Daily supplies reset at midnight UTC. All currencies are earned by playing.
@@ -40,6 +41,8 @@ The app uses React, Vite, Lucide icons, original generated portrait/environment 
 ## Saves and offline behavior
 
 Progress is automatically stored under `everdawn-save-v5` in `localStorage`. The game only falls back to older keys if no v5 save exists, so tabs running an older release cannot overwrite migrated progress. Export/import a validated JSON backup from Settings to move devices. Clearing browser site data deletes the local save. If storage cannot be written, a warning asks the player to export.
+
+Settings includes independent Sound and Haptics switches. Cues are synthesized locally after the first interaction; vibration is used only on supported Android browsers. Both settings default on when absent, and explicit opt-outs are preserved.
 
 Save schema v4 automatically migrates v1–v3 saves without losing heroes, ascensions, levels, formation, relics, currencies, timestamps, settings, existing gear, or bounty contracts. Tower and Arena start at floor 1 and Bronze for migrated saves. The migration is idempotent; spent supplies and salvaged gear stay spent. Imports validate gear, bounty assignments, Tower progress, and Arena lineups and rewards. V4 exports need this version of the game or newer.
 
