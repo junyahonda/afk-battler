@@ -19,6 +19,7 @@ import {
   Moon,
   Star,
   Plus,
+  ChevronsUp,
   Check,
   Coins,
   Gem,
@@ -61,6 +62,10 @@ import {
   synergy,
   levelCost,
   levelUp,
+  levelUpStrongest,
+  autoFormTeam,
+  topUpMoonstones,
+  MOONSTONE_TOP_UP,
   ascend,
   equipRelic,
   forgeRelic,
@@ -1013,6 +1018,29 @@ function App() {
       feedback.play(summonCue(r.results), sr.current);
     }, 1000);
   }
+  function topUp() {
+    setSave((s) => topUpMoonstones(s));
+    notify(`Added ${fmt(MOONSTONE_TOP_UP)} Moonstones. Enjoy your summons!`);
+  }
+  function levelStrongest() {
+    const r = levelUpStrongest(sr.current);
+    if (!r.levels) {
+      notify("Not enough gold or essence to level up your strongest heroes.");
+      return;
+    }
+    setSave(r.save);
+    notify(`Leveled up your strongest heroes ${r.levels} time${r.levels === 1 ? "" : "s"}.`);
+  }
+  function autoTeam() {
+    const next = autoFormTeam(sr.current);
+    go({ slot: null });
+    if (next === sr.current) {
+      notify("Your formation already uses your strongest available heroes.");
+      return;
+    }
+    setSave(next);
+    notify("Formation filled with your strongest heroes.");
+  }
   function claim() {
     const l = loot(sr.current);
     if (!(l.gold || l.essence || l.gems || l.forgeTokens)) return;
@@ -1465,6 +1493,14 @@ function App() {
                     </h2>
                     <span className="quiet">Tap a hero to upgrade</span>
                   </div>
+                  <div className="quick-actions">
+                    <button className="secondary-button" onClick={levelStrongest}>
+                      <ChevronsUp size={16} /> Level up strongest
+                    </button>
+                    <button className="secondary-button" onClick={autoTeam}>
+                      <Users size={16} /> Auto team
+                    </button>
+                  </div>
                   <div className="collection-summary">
                     <span>
                       <Users size={16} /> {HEROES.length} heroes
@@ -1761,6 +1797,14 @@ function App() {
                         Any Legendary resets pity.
                       </small>
                     </div>
+                    <div className="top-up-row">
+                      <span>
+                        <Gem size={16} /> {fmt(save.gems)} Moonstones
+                      </span>
+                      <button className="secondary-button" onClick={topUp}>
+                        <Plus size={16} /> Top up {fmt(MOONSTONE_TOP_UP)}
+                      </button>
+                    </div>
                     <div className="summon-actions">
                       <button
                         className="secondary-button"
@@ -1837,6 +1881,14 @@ function App() {
                       Tap a position, then choose a hero below. Tanks protect
                       the front line.
                     </p>
+                    <div className="quick-actions">
+                      <button className="primary-button" onClick={autoTeam}>
+                        <Users size={16} /> Auto team
+                      </button>
+                      <button className="secondary-button" onClick={levelStrongest}>
+                        <ChevronsUp size={16} /> Level up strongest
+                      </button>
+                    </div>
                     <div className="formation-board">
                       <div className="formation-line">
                         <span>BACK LINE</span>
