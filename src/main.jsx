@@ -2113,7 +2113,15 @@ function App() {
             <span>
               EVERDAWN <i>✧</i> YOUR ADVENTURE NEVER SLEEPS
             </span>
-            <span>Local save · No account needed</span>
+            <span>
+              Local save · No account needed ·{" "}
+              <button
+                className="footer-link"
+                onClick={() => go({ modal: "privacy" })}
+              >
+                Privacy Policy
+              </button>
+            </span>
           </footer>
         </main>
       </div>
@@ -2165,6 +2173,8 @@ function App() {
                         ? "Settings and save"
                         : modal === "bounties"
                           ? "AFK Bounty Board"
+                          : modal === "privacy"
+                            ? "Privacy policy"
                         : "Summon rates"
             }
             onKeyDown={modal === "bounties" ? (e) => {
@@ -2702,6 +2712,61 @@ function App() {
                   <br />
                   Original heroes. Endless possibilities.
                 </small>
+              </>
+            ) : modal === "privacy" ? (
+              <>
+                <div className="modal-icon">
+                  <Shield />
+                </div>
+                <span className="eyebrow">PRIVACY POLICY</span>
+                <h2>Your privacy, in plain terms.</h2>
+                <div className="guide-list privacy-list">
+                  <p>
+                    <Swords />
+                    <span>
+                      <b>Local browser storage</b>Your save, settings (sound,
+                      haptics), and progress are stored in this browser's
+                      localStorage on your device. Nothing is sent to a game
+                      server — there is no account and no server-side save.
+                      Clearing site data erases it; export a backup in Settings
+                      first.
+                    </span>
+                  </p>
+                  <p>
+                    <Sparkles />
+                    <span>
+                      <b>Google AdSense</b>This game shows ads served by Google
+                      AdSense. Google may use cookies and similar technologies
+                      to serve and measure ads, including personalized ads
+                      based on your visits to this and other sites. You can
+                      opt out of personalized advertising at{" "}
+                      <a
+                        href="https://www.google.com/settings/ads"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        google.com/settings/ads
+                      </a>
+                      , and learn more in{" "}
+                      <a
+                        href="https://policies.google.com/technologies/partner-sites"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Google's partner-sites policy
+                      </a>
+                      .
+                    </span>
+                  </p>
+                  <p>
+                    <Hourglass />
+                    <span>
+                      <b>No other tracking</b>Everdawn itself collects no
+                      analytics, runs no accounts, and sells no data. Offline
+                      play works without any network connection.
+                    </span>
+                  </p>
+                </div>
               </>
             ) : null}
           </section>
