@@ -99,8 +99,8 @@ function appHistory() {
       history.back();
       return render(restored || route);
     },
-    escape() {
-      listeners.keydown({ key: "Escape" });
+    escape(options) {
+      listeners.keydown({ key: "Escape", ...options });
       return render(restored || route);
     },
   };
@@ -119,6 +119,17 @@ test("fresh-tab Settings synchronously gains a history entry and Back closes it"
   assert.equal(app.history.length, 2);
   assert.deepEqual(app.back(), base);
   assert.equal(app.history.state.depth, 0);
+});
+
+test("repeated Escape or Escape handled by a control does not pop the next layer", () => {
+  const app = appHistory();
+  app.render({ page: "formation" });
+  app.render({ slot: 2 });
+  app.render({ modal: "settings" });
+  assert.equal(app.escape({ defaultPrevented: true }).modal, "settings");
+  assert.equal(app.escape().slot, 2);
+  assert.equal(app.escape({ repeat: true }).slot, 2);
+  assert.equal(app.escape().slot, null);
 });
 test("Battle modes and Arena sections push synchronously from a fresh tab and restore with Back", () => {
   const app = appHistory();

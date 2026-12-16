@@ -163,6 +163,18 @@ test("hostile gear imports cannot share equipment, cross slots, create invalid t
   assert.equal(n.heroes.lyra.equipment.Weapon, undefined);
   assert.equal(craftGear(n, GEAR[0].id).gear.at(-1).uid, "forged-76");
 });
+test("crafting after import preserves unique gear IDs at the safe-integer boundary", () => {
+  const save = freshSave(1000);
+  const base = GEAR[0].id;
+  save.gear.push(
+    { uid: "forged-1", base },
+    { uid: `forged-${Number.MAX_SAFE_INTEGER}`, base },
+    { uid: "forged-9999999999999999999999999999", base },
+  );
+  const imported = cleanSave(save, 1000);
+  assert.equal(imported.gear.length, save.gear.length - 1);
+  assert.equal(craftGear(imported, base).gear.at(-1).uid, "forged-2");
+});
 test("scroll and faction summons debit only their currency and share hard pity", () => {
   const s = freshSave();
   const scroll = summon(s, 1, () => 0.9, "scrolls");
@@ -304,12 +316,14 @@ test("new chapter bosses shield and heal, lag, steal charge, or pierce shields",
       assert.equal(n.units[1].shield, hero.shield);
     }
   }
+  assert.equal(stageInfo(120).clearedNodes, 9);
   const s = victory({ ...freshSave(), stage: 120, cleared: 119 }, 120);
   assert.equal(s.cleared, 120);
   assert.equal(s.starStones, 10);
   assert.equal(victory(s, 121), s);
   assert.equal(makeBattle(s), null);
   assert.equal(stageInfo(s.stage).label, "12-10");
+  assert.equal(stageInfo(s.stage).clearedNodes, 10);
 });
 test("two- and four-piece sets stack, transfer, and affect battle stats", () => {
   let s = freshSave();

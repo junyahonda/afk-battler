@@ -5,8 +5,9 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
-      .then(() => self.skipWaiting()),
+      .then((cache) => cache.addAll(PRECACHE.map((path) =>
+        new Request(new URL(path, self.location.origin), { cache: "reload" }),
+      ))),
   );
 });
 self.addEventListener("activate", (event) => {
@@ -38,26 +39,26 @@ self.addEventListener("fetch", (event) => {
       const cache = await caches.open(CACHE);
       // Public same-origin static files do not vary by Origin. Module requests
       // send Origin while precache requests may not (Vite serves Vary: Origin).
-      const cached = await cache.match(navigation ? "/index.html" : request, {
+      // Retry fetches get a fresh browser module identity, not a new asset version.
+      const assetRequest = url.searchParams.has("panel-retry") && url.pathname.startsWith("/assets/")
+        ? url.origin + url.pathname
+        : request;
+      const cached = await cache.match(navigation ? "/index.html" : assetRequest, {
         ignoreVary: true,
       });
-      if (!navigation && cached) return cached;
+      if (cached) return cached;
       try {
         const response = await fetch(request);
-        if (
-          response.ok &&
-          (!navigation ||
-            response.headers.get("content-type")?.includes("text/html"))
-        ) {
-          await cache.put(
-            navigation ? "/index.html" : request,
-            response.clone(),
-          );
+        if (response.ok && !navigation) {
+          try {
+            await cache.put(assetRequest, response.clone());
+          } catch {
+            // A full cache must not discard a successful network response.
+          }
         }
-        if (response.ok) return response;
-        return cached || response;
+        return response;
       } catch {
-        return cached || Response.error();
+        return Response.error();
       }
     })(),
   );

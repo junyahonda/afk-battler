@@ -160,7 +160,10 @@ export function canCraftGear(s, g) {
 export function addGear(s, base) {
   if (!gearById(base) || s.gear.length >= 200) return s;
   // Monotonic ids survive import, salvage and same-millisecond crafting.
-  const serial = s.gearSerial + 1;
+  let serial = s.gearSerial;
+  do {
+    serial = serial < Number.MAX_SAFE_INTEGER ? serial + 1 : 1;
+  } while (s.gear.some((item) => item.uid === `forged-${serial}`));
   return {
     ...s,
     gearSerial: serial,

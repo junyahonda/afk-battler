@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap");
 /* Multiverse workshop: bounded grids, touch-sized controls, no off-screen menus. */
 .shop-forge {
   min-width: 0;
@@ -342,80 +341,6 @@
   overflow: visible;
   pointer-events: none;
 }
-.combat-fx {
-  filter: drop-shadow(0 0 1.2px currentColor);
-  animation: fx-fade 0.65s ease-out both;
-}
-.fx-trail {
-  stroke-dasharray: 120;
-  stroke-dashoffset: 120;
-  animation: fx-travel 0.4s ease-out forwards;
-}
-.fx-beam .fx-trail {
-  stroke-width: 1.5;
-}
-.fx-wave .fx-trail {
-  stroke-width: 2.5;
-  opacity: 0.6;
-}
-.fx-dash .fx-trail {
-  stroke-width: 1.2;
-  stroke-dasharray: 8 3;
-}
-.fx-impact {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: fx-impact 0.6s ease-out both;
-}
-.fx-sigil {
-  transform-origin: 0 0;
-  animation: fx-spin 0.65s ease-out both;
-}
-.fx-sparks {
-  animation: fx-impact 0.65s ease-out both;
-}
-.fighter.hit .fighter-art {
-  filter: brightness(2.1) drop-shadow(0 0 9px #ffcaa0);
-}
-@keyframes fx-travel {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes fx-fade {
-  0% {
-    opacity: 0;
-  }
-  15%,
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes fx-impact {
-  0%,
-  25% {
-    transform: scale(0.15);
-    opacity: 0;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1.35);
-    opacity: 0;
-  }
-}
-@keyframes fx-spin {
-  from {
-    transform: rotate(-40deg) scale(0.5);
-  }
-  to {
-    transform: rotate(40deg) scale(1.15);
-  }
-}
 @media (max-width: 700px) {
   .currency-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -460,24 +385,6 @@
     width: 100%;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .combat-fx,
-  .fx-trail,
-  .fx-impact,
-  .fx-sigil,
-  .fx-sparks {
-    animation: none !important;
-  }
-  .combat-fx {
-    opacity: 0.65;
-  }
-  .fx-trail {
-    stroke-dashoffset: 0;
-  }
-  .combat-fx animateMotion {
-    display: none;
-  }
-}
 :root {
   --bg: #0e1816;
   --surface: #14221e;
@@ -490,12 +397,12 @@
   --primary-action: #d8b97b;
   --primary-action-fg: #1e291e;
   --radius: 12px;
-  --font: "DM Sans", sans-serif;
+  --font: system-ui, sans-serif;
   --green: #8bc99c;
   --red: #df9292;
   --gold: #d8b97b;
   --violet: #b9a2dc;
-  --serif: "Cormorant Garamond", Georgia, serif;
+  --serif: Georgia, "Times New Roman", serif;
   color-scheme: dark;
   font-family: var(--font);
   font-synthesis: none;
@@ -1050,7 +957,8 @@ main {
   height: 100%;
   background: #9ace82;
   display: block;
-  transition: width 0.1s;
+  transform-origin: left;
+  transition: transform 0.11s ease-out;
 }
 .enemy .unit-health i {
   background: #d58d83;
@@ -1066,6 +974,8 @@ main {
   height: 100%;
   display: block;
   background: #cfb771;
+  transform-origin: left;
+  transition: transform 0.11s ease-out;
 }
 .unit-name {
   position: absolute;
@@ -1085,17 +995,21 @@ main {
   animation-delay: -1.3s;
 }
 .fighter.attack .fighter-art {
-  animation: slash-ally 0.4s ease-out;
+  --lunge: 23px;
+  --windup: -6px;
+  --swing: 13deg;
+  animation: slash calc(0.4s / var(--fx-speed)) cubic-bezier(.2,.75,.35,1);
 }
 .fighter.enemy.attack .fighter-art {
-  animation: slash-enemy 0.4s ease-out;
+  --lunge: -23px;
+  --windup: 6px;
+  --swing: -13deg;
 }
 .fighter.hit .fighter-art {
-  animation: hit 0.35s ease-out;
+  animation: hit calc(0.28s / var(--fx-speed)) ease-out;
 }
 .fighter.ultimate .fighter-art {
-  animation: ult 0.6s ease-out;
-  filter: drop-shadow(0 0 15px var(--unit-color));
+  animation: ult calc(0.6s / var(--fx-speed)) ease-out;
 }
 .fighter.fallen {
   opacity: 0.18;
@@ -1115,7 +1029,7 @@ main {
   text-shadow: 0 2px 3px #162018;
   white-space: nowrap;
   pointer-events: none;
-  animation: float-up 1.1s ease-out both;
+  animation: float-up calc(1.04s / var(--battle-speed)) ease-out both;
   z-index: 12;
 }
 .combat-float.crit {
@@ -1131,7 +1045,7 @@ main {
   padding: 4px 7px;
   background: #13221ce8;
   border-radius: 4px;
-  animation: skill-pop 1.1s both;
+  animation: skill-pop calc(1.04s / var(--battle-speed)) both;
 }
 .combat-float.heal {
   font-size: 17px;
@@ -1400,7 +1314,8 @@ main {
   display: block;
   height: 100%;
   background: var(--gold);
-  transition: width 0.1s;
+  transform-origin: left;
+  transition: transform 0.11s ease-out;
 }
 .ultimate-ready {
   border-color: #c4af6f;
@@ -1621,6 +1536,17 @@ main {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 15px;
+}
+.collection-range {
+  margin-block: 12px;
+}
+.collection-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
 }
 .hero-card {
   position: relative;
@@ -2582,53 +2508,76 @@ main {
     transform: translateY(-2px) rotate(1deg);
   }
 }
-@keyframes slash-ally {
-  40% {
-    transform: translateX(23px) rotate(14deg);
-  }
-  70% {
-    filter: drop-shadow(-18px 0 1px #fff5);
-  }
-}
-@keyframes slash-enemy {
-  40% {
-    transform: scaleX(-1) translateX(23px) rotate(14deg);
-  }
-  70% {
-    filter: drop-shadow(-18px 0 1px #fff5);
-  }
+@keyframes slash {
+  22% { translate: var(--windup) 1px; }
+  40%, 48% { translate: var(--lunge) -1px; rotate: var(--swing); }
+  100% { translate: 0; rotate: 0deg; }
 }
 @keyframes hit {
-  30% {
-    filter: brightness(2) sepia(0.4);
-    translate: 3px -2px;
-  }
-  60% {
-    translate: -3px 0;
-  }
+  14%, 30% { translate: 3px -2px; opacity: 0.76; }
+  55% { translate: -2px 0; opacity: 1; }
 }
 @keyframes ult {
+  15% { scale: 0.94; }
   35% {
-    translate: 0 -17px;
-    scale: 1.15;
-    filter: brightness(1.7);
-  }
-  70% {
-    filter: drop-shadow(0 0 22px currentColor);
+    translate: 0 -12px;
+    scale: 1.13;
   }
 }
 @keyframes float-up {
   0% {
     opacity: 0;
-    translate: -50% 8px;
+    transform: translate(-50%, 8px) scale(.82);
   }
-  15% {
+  16% {
     opacity: 1;
+    transform: translate(calc(-50% + var(--float-drift) * .25), -12px) scale(1.1);
   }
+  55% { opacity: 1; transform: translate(calc(-50% + var(--float-drift) * .6), -32px); }
   100% {
     opacity: 0;
-    translate: -50% -65px;
+    transform: translate(calc(-50% + var(--float-drift)), -44px) scale(.95);
   }
+}
+.ultimate-cutin {
+  position: absolute;
+  z-index: 9;
+  left: 50%;
+  top: 24%;
+  max-width: 85%;
+  padding: 7px 20px;
+  text-align: center;
+  color: #fff4d7;
+  background: linear-gradient(95deg, #101d19ec, #26312bf0);
+  border-block: 1px solid var(--cutin-color, #f3d58c);
+  font: 600 clamp(14px, 3.5vw, 23px) var(--serif);
+  pointer-events: none;
+  animation: ult-cutin calc(1.04s / var(--battle-speed)) ease-out both;
+}
+.ultimate-cutin span { color: var(--cutin-color, #f3d58c); }
+.impact-pulse {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: impact-frame calc(.14s / var(--fx-speed)) ease-out both;
+  background: radial-gradient(ellipse at center, #fcebc322, transparent 65%);
+}
+.arena[data-paused] :is(.fighter-art, .body, .combat-float, .ultimate-cutin, .impact-pulse) {
+  animation-play-state: paused;
+}
+@keyframes ult-cutin {
+  from { opacity: 0; transform: translate(-67%, 5px) scale(.96); }
+  18%, 62% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  to { opacity: 0; transform: translate(-43%, -8px) scale(.99); }
+}
+@keyframes impact-frame {
+  from { opacity: .65; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .impact-pulse { display: none; }
+  .ultimate-cutin { transform: translateX(-50%); }
+  .combat-float { transform: translateX(-50%); }
 }
 @keyframes skill-pop {
   0% {

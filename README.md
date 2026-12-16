@@ -35,17 +35,17 @@ npm run build
 npm run preview -- --port 4173
 ```
 
-The app uses React, Vite, Lucide icons, original generated portrait/environment artwork, and animated SVG combatants. Artwork is bundled locally; Google Fonts has a system-font fallback. Reduced-motion preferences are respected. No runtime API keys are required.
+The app uses React, Vite, Lucide icons, original generated portrait/environment artwork, and animated combatants. Artwork is bundled locally and the game uses system fonts. Reduced-motion preferences are respected. No runtime API keys are required.
 
 ## Saves and offline behavior
 
-Progress is automatically stored under `everdawn-save-v4` in `localStorage`. The game only falls back to older keys if no v4 save exists, so tabs running an older release cannot overwrite migrated progress. Export/import a validated JSON backup from Settings to move devices. Clearing browser site data deletes the local save. If storage cannot be written, a warning asks the player to export.
+Progress is automatically stored under `everdawn-save-v5` in `localStorage`. The game only falls back to older keys if no v5 save exists, so tabs running an older release cannot overwrite migrated progress. Export/import a validated JSON backup from Settings to move devices. Clearing browser site data deletes the local save. If storage cannot be written, a warning asks the player to export.
 
 Save schema v4 automatically migrates v1–v3 saves without losing heroes, ascensions, levels, formation, relics, currencies, timestamps, settings, existing gear, or bounty contracts. Tower and Arena start at floor 1 and Bronze for migrated saves. The migration is idempotent; spent supplies and salvaged gear stay spent. Imports validate gear, bounty assignments, Tower progress, and Arena lineups and rewards. V4 exports need this version of the game or newer.
 
 Loot accrual uses a separately persisted claim timestamp so it cannot be collected twice. Offline campaign progression uses the last-seen timestamp and conservative power thresholds. Returning players see a welcome banner and tap to open their rewards; dialogs only open after interaction so Android Chrome can dismiss them with Back. Time is device-local; this single-player game does not attempt server-side clock-tamper prevention.
 
-Production builds install a versioned service worker that precaches the app shell, scripts, styles, icon, manifest, and every raster hero portrait. Wave 4 portraits render as inline SVG, so they never need a network request. After the first completed online load, the game can reload without a connection. Google Fonts are optional and fall back to local fonts. New deployments refresh the shell and retire old caches without touching saves. Android Back and Escape close dialogs or the formation picker before returning through previous tabs.
+Production builds install a versioned service worker that precaches the app shell, scripts (including deferred panels), styles, battlefield, and starter portraits. Other raster portraits are cached when viewed and have a local placeholder when unavailable. Vector portraits never need a network request. Once installation completes, the game can reload without a connection. New builds activate when the previous build's tabs close and retire old caches without touching saves. Android Back and Escape close dialogs or the formation picker before returning through previous tabs.
 
 ## Deployment
 
