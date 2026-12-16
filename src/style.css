@@ -4681,3 +4681,19 @@ main {
 .fighter.sig-aura-t4 svg {
   filter: drop-shadow(0 0 14px rgba(126, 227, 245, 0.95));
 }
+.footer-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: #8c8c63;
+  cursor: pointer;
+  text-decoration: underline;
+  letter-spacing: inherit;
+}
+.footer-link:hover {
+  color: #dfbf7e;
+}
+.privacy-list a {
+  color: #dfbf7e;
+}
