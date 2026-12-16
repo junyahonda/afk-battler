@@ -82,6 +82,8 @@ export function useGameHistory(route, restore) {
     const onKey = (event) => {
       if (
         event.key === "Escape" &&
+        !event.repeat &&
+        !event.defaultPrevented &&
         (current.current.modal ||
           current.current.help ||
           current.current.slot !== null)

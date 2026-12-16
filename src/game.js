@@ -221,7 +221,8 @@ export const HEROES = [
   effect: combatEffect(h),
 }));
 export const UNIVERSES = [...new Set(HEROES.map((h) => h.universe))];
-export const heroById = (id) => HEROES.find((h) => h.id === id);
+const heroesById = new Map(HEROES.map((h) => [h.id, h]));
+export const heroById = (id) => heroesById.get(id);
 export const fmt = (n) =>
   n >= 1000000
     ? (n / 1000000).toFixed(1) + "m"
@@ -269,7 +270,8 @@ export function cleanSave(raw, now = Date.now()) {
     !raw ||
     ![1, 2, 3, 4, 5].includes(raw.version) ||
     !raw.heroes ||
-    typeof raw.heroes !== "object"
+    typeof raw.heroes !== "object" ||
+    Array.isArray(raw.heroes)
   )
     throw Error("Not an Everdawn save");
   const s = freshSave(now),
@@ -293,6 +295,8 @@ export function cleanSave(raw, now = Date.now()) {
       !gearById(item.base) ||
       typeof item.uid !== "string" ||
       !/^[a-z0-9-]{1,48}$/.test(item.uid) ||
+      (/^forged-\d+$/.test(item.uid) &&
+        !Number.isSafeInteger(Number(item.uid.slice(7)))) ||
       gearIds.has(item.uid)
     )
       continue;
@@ -330,7 +334,7 @@ export function cleanSave(raw, now = Date.now()) {
   for (const h of HEROES) {
     const o = s.heroes[h.id],
       rid = raw.heroes[h.id]?.relic;
-    if (o && s.relics[rid] && !equipped.has(rid)) {
+    if (o && typeof rid === "string" && Object.hasOwn(s.relics, rid) && !equipped.has(rid)) {
       o.relic = rid;
       o.relicLevel = s.relics[rid];
       equipped.add(rid);
@@ -366,7 +370,7 @@ export function cleanSave(raw, now = Date.now()) {
   s.lastDaily = typeof raw.lastDaily === "string" ? raw.lastDaily : "";
   for (const k of ["autoAdvance", "autoUlt", "sound"])
     s[k] = typeof raw[k] === "boolean" ? raw[k] : s[k];
-  s.speed = [1, 2, 3].includes(raw.speed) ? raw.speed : 1;
+  s.speed = [1, 2, 3, 4].includes(raw.speed) ? raw.speed : 1;
   return s;
 }
 // Ignore presence-only timestamps when deciding whether another tab changed gameplay.
@@ -642,6 +646,7 @@ export function loot(s, now = Date.now()) {
 }
 export function claimLoot(s, now = Date.now()) {
   const r = loot(s, now);
+  if (!(r.gold || r.essence || r.gems || r.forgeTokens)) return s;
   return {
     ...s,
     gold: s.gold + r.gold,
@@ -791,18 +796,19 @@ export function tickBattle(
     elapsed: b.elapsed + dt,
     units: b.units.map((u) => ({
       ...u,
-      pose: (u.poseUntil || 0) > b.elapsed ? u.pose : "idle",
+      pose: (u.poseUntil || 0) > b.elapsed + dt ? u.pose : "idle",
       cooldown: u.cooldown - dt,
     })),
     events: b.events.filter((e) => e.until > b.elapsed + dt),
   };
-  const emit = (type, unit, value, color) =>
+  const emit = (type, unit, value, color, ultimate = false) =>
     n.events.push({
       id: ++n.serial,
       type,
       unit: unit.id,
       value,
       color,
+      ultimate,
       until: n.elapsed + 1.1,
     });
   const effect = (source, target, ultimate, technique = false, crit = false) =>
@@ -825,7 +831,7 @@ export function tickBattle(
     if (u.dot > 0) {
       u.dot -= dt;
       const dotDmg = u.guildBoss
-        ? Math.min(u.hp - 1, Math.round(u.atk * 1.4 * dt))
+        ? Math.min(Math.max(0, u.hp - 1), Math.round(u.atk * 1.4 * dt))
         : u.maxHp * 0.012 * dt;
       u.hp = Math.max(1, u.hp - dotDmg);
       if (n.mode === "guild" && u.guildBoss && dotDmg > 0) {
@@ -845,12 +851,12 @@ export function tickBattle(
     u.pose = ult ? "ultimate" : "attack";
     u.poseUntil = n.elapsed + (ult ? 0.65 : 0.4);
     if (ult) {
+      emit("skill", u, u.skill, u.color, true);
       u.energy = sig.ultRefund;
       if (sig.ultShield > 0) {
         u.shield += u.maxHp * sig.ultShield;
         emit("status", u, "SIG AEGIS", "#f5d78c");
       }
-      emit("skill", u, u.skill, u.color);
     } else {
       u.energy = Math.min(100, u.energy + 19);
       if (technique) emit("skill", u, u.technique, u.color);
@@ -919,7 +925,8 @@ export function tickBattle(
       const absorb = meteor ? 0 : Math.min(t.shield, dmg);
       t.shield -= absorb;
       dmg -= absorb;
-      t.hp = Math.max(0, t.hp - dmg);
+      dmg = Math.min(t.hp, dmg);
+      t.hp -= dmg;
       if (n.mode === "guild" && t.guildBoss && u.side === "ally") {
         n.damageDealt = (n.damageDealt || 0) + dmg + absorb;
       }
@@ -962,14 +969,14 @@ export function tickBattle(
     if (
       !n.units.some((u) => u.side === "enemy" && u.hp > 0) ||
       !n.units.some((u) => u.side === "ally" && u.hp > 0) ||
-      n.elapsed >= 90
+      n.elapsed >= 90 - 1e-8
     )
       n.result = "complete";
   } else if (!n.units.some((u) => u.side === "enemy" && u.hp > 0))
     n.result = "victory";
   else if (
     !n.units.some((u) => u.side === "ally" && u.hp > 0) ||
-    n.elapsed >= 90
+    n.elapsed >= 90 - 1e-8
   )
     n.result = "defeat";
   return n;

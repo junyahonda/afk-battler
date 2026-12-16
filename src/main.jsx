@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { lazy, memo, Suspense, useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Swords,
   Users,
   Sparkles,
-  Map,
+  Map as MapIcon,
   Backpack,
   Settings,
   ChevronRight,
@@ -77,22 +77,11 @@ import {
   enemyPower,
 } from "./game.js";
 import "./style.css";
-import ShopForge, { EquipmentPicker } from "./ShopForge.jsx";
-import BountyBoard from "./BountyBoard.jsx";
 import { isDispatched } from "./bounties.js";
-import { VectorPortrait, HeroAccents, CombatEffects } from "./visuals.jsx";
+import { VectorPortrait, HeroAccents, CombatEffects, fighterPositions } from "./visuals.jsx";
 import { useGameHistory } from "./useGameHistory.js";
-import {
-  ArenaDefense,
-  ArenaPanel,
-  ArenaShop,
-  BattleModeNav,
-  GuildBossPanel,
-  GuildStore,
-  TowerPanel,
-  isBattlePage,
-  rewardSummary,
-} from "./BattleModes.jsx";
+import { COMBAT_STEP, createCombatClock, createCombatStore } from "./combatClock.js";
+import { BattleModeNav, isBattlePage, rewardSummary } from "./BattleModeNav.jsx";
 import {
   GUILD_CHESTS,
   arenaMatchRewards,
@@ -113,6 +102,70 @@ import {
   signatureRelicInfo,
   upgradeSigRelic,
 } from "./relics.js";
+
+const ShopForge = lazy(() => import("./ShopForge.jsx"));
+const EquipmentPicker = lazy(() => import("./ShopForge.jsx").then(({ EquipmentPicker }) => ({ default: EquipmentPicker })));
+const BountyBoard = lazy(() => import("./BountyBoard.jsx"));
+const lazyBattlePanel = (name) => lazy(() => import("./BattleModes.jsx").then((panels) => ({ default: panels[name] })));
+const ArenaDefense = lazyBattlePanel("ArenaDefense");
+const ArenaPanel = lazyBattlePanel("ArenaPanel");
+const ArenaShop = lazyBattlePanel("ArenaShop");
+const GuildBossPanel = lazyBattlePanel("GuildBossPanel");
+const GuildStore = lazyBattlePanel("GuildStore");
+const TowerPanel = lazyBattlePanel("TowerPanel");
+
+const PANEL_LOADING = <p className="notice" role="status">Loading…</p>;
+const HERO_PAGE_SIZE = 24;
+const heroSearchIndex = HEROES.map((h) => [
+  h, [h.name, h.title, h.element, h.role, h.universe, h.franchise, h.lore].join(" ").toLowerCase(),
+]);
+const enemySearchIndex = ENEMIES.map((h) => [
+  h, [h.name, h.role, h.element, h.theme].join(" ").toLowerCase(),
+]);
+const universeCounts = new Map(UNIVERSES.map((universe) => [
+  universe, HEROES.reduce((count, hero) => count + Number(hero.universe === universe), 0),
+]));
+
+function CollectionGrid({ items, className, renderCard }) {
+  const [page, setPage] = useState(0);
+  const heading = useRef(null);
+  const changedPage = useRef(false);
+  const lastPage = Math.max(0, Math.ceil(items.length / HERO_PAGE_SIZE) - 1);
+  const current = Math.min(page, lastPage);
+  const from = current * HERO_PAGE_SIZE;
+  const to = Math.min(from + HERO_PAGE_SIZE, items.length);
+  useEffect(() => {
+    if (changedPage.current) {
+      changedPage.current = false;
+      heading.current?.focus();
+      heading.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [current]);
+  function changePage(next) {
+    changedPage.current = true;
+    setPage(next);
+  }
+  if (!items.length) return <p className="quiet">No matches found.</p>;
+  return (
+    <>
+      <p className="quiet collection-range" ref={heading} tabIndex={-1} role="status">
+        Showing {from + 1}–{to} of {items.length}
+      </p>
+      <div className={className}>{items.slice(from, to).map(renderCard)}</div>
+      {lastPage > 0 && (
+        <nav className="collection-pagination" aria-label="Collection pages">
+          <button className="secondary-button" disabled={!current} onClick={() => changePage(current - 1)}>
+            <ChevronLeft size={16} /> Previous
+          </button>
+          <span>Page {current + 1} of {lastPage + 1}</span>
+          <button className="secondary-button" disabled={current === lastPage} onClick={() => changePage(current + 1)}>
+            Next <ChevronRight size={16} />
+          </button>
+        </nav>
+      )}
+    </>
+  );
+}
 
 const ICONS = { Grove: Leaf, Flame, Tide: Droplets, Void: Moon, Light: Sun };
 function Element({ name, size = 14 }) {
@@ -216,7 +269,7 @@ function Stars({ n = 1 }) {
 }
 
 // Each fighter is layered vector art: silhouettes remain crisp on small Android screens.
-function FighterArt({ u }) {
+const FighterArt = memo(function FighterArt({ u }) {
   const mage = ["Mage", "Support"].includes(u.role),
     tank = u.role === "Tank",
     ranger = u.role === "Ranger";
@@ -421,6 +474,289 @@ function FighterArt({ u }) {
       )}
     </svg>
   );
+}, (prev, next) => prev.u.id === next.u.id &&
+  prev.u.enemyId === next.u.enemyId && prev.u.pose === next.u.pose);
+
+function BattleArena({ combat, battle, preview, mode, power, speed, paused }) {
+  const snapshot = useSyncExternalStore(combat.subscribe, combat.get);
+  const field = useRef(null);
+  const activeBattle = battle && snapshot?.mode === mode ? snapshot : preview;
+  const fightStage = mode === "campaign" && activeBattle ? stageInfo(activeBattle.stage) : null;
+  const eventsByUnit = new Map();
+  let ultimate, impact;
+  for (const event of activeBattle?.events || []) {
+    if (event.type === "fx") {
+      if (event.ultimate || event.crit) impact = event;
+    } else if (event.ultimate) {
+      ultimate = event;
+    } else {
+      if (!eventsByUnit.has(event.unit)) eventsByUnit.set(event.unit, []);
+      const floats = eventsByUnit.get(event.unit);
+      if (floats.length === 3) floats.shift();
+      floats.push(event);
+    }
+  }
+  const impactId = impact?.id;
+  const finished = Boolean(activeBattle?.result);
+  useEffect(() => {
+    if (!impactId || paused || finished || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const amplitude = impact.ultimate ? 3 : 1.5;
+    const animation = field.current?.animate([
+      { transform: "translate(0)" },
+      { transform: `translate(${-amplitude}px, 1px)`, offset: 0.22 },
+      { transform: `translate(${amplitude * 0.6}px, -1px)`, offset: 0.44 },
+      { transform: "translate(0)" },
+    ], { duration: 175 / Math.sqrt(speed), easing: "ease-out" });
+    return () => animation?.cancel();
+  }, [impactId, paused, finished, speed]);
+  if (!activeBattle) return null;
+  return (
+    <div className="arena" style={{ "--fx-speed": Math.sqrt(speed), "--battle-speed": speed }} data-paused={paused || undefined}>
+      <div className="arena-shade" />
+      {ultimate && !activeBattle.result && (
+        <div className="ultimate-cutin" key={ultimate.id} style={{ "--cutin-color": ultimate.color }} aria-hidden="true">
+          <span>✦</span> {ultimate.value}
+        </div>
+      )}
+      <div className="arena-top">
+        <div className="arena-place">
+          <span className="live-dot" />
+          {fightStage?.name || activeBattle.name}
+          <small>
+            {fightStage
+              ? `STAGE ${fightStage.label}`
+              : mode === "tower"
+                ? `FLOOR ${activeBattle.floor}`
+                : mode === "guild"
+                  ? "GUILD HUNT · 90s DAMAGE RACE"
+                  : `${activeBattle.tier} · ${activeBattle.defend ? "DEFENSE" : "LADDER"}`}
+            {(fightStage?.boss || activeBattle.boss) ? " · BOSS" : ""}
+          </small>
+        </div>
+        {mode === "guild" && (() => {
+          const gp = guildChestProgress(activeBattle.damageDealt || 0, activeBattle.bossId);
+          return (
+            <div className="guild-damage-bar" aria-label="Guild hunt progress">
+              <strong>{fmt(activeBattle.damageDealt || 0)} DMG</strong>
+              <span>
+                {gp.count}/{GUILD_CHESTS.length} chests
+                {gp.nextChest ? ` · Next: ${fmt(gp.nextChest.damage)}` : " · MAX"}
+              </span>
+            </div>
+          );
+        })()}
+        <div className="battle-clock">
+          <Hourglass size={13} />
+          {Math.max(0, 90 - Math.floor(activeBattle.elapsed))}s
+        </div>
+      </div>
+      <div className="ambient a1" />
+      <div className="ambient a2" />
+      <div className="ambient a3" />
+      {!battle && mode === "campaign" && (
+        <div className="arena-intro">
+          <span>THE VERDANT REACH</span>
+          <h3>Adventure awaits.</h3>
+          <p>Your next story begins here.</p>
+        </div>
+      )}
+      <div className="battlefield" ref={field}>
+        {impact && !activeBattle.result && <div className="impact-pulse" key={impact.id} />}
+        <CombatEffects battle={activeBattle} speed={speed} paused={paused} />
+        {activeBattle.units.map((u) => {
+          const [x, y] = fighterPositions[u.side][u.slot];
+          return (
+            <div
+              key={u.id}
+              className={
+                "fighter " +
+                u.side +
+                " " +
+                u.pose +
+                (u.hp <= 0 ? " fallen" : "") +
+                (u.boss ? " boss" : "") +
+                (u.side === "ally" && sigRelicTier(u.sigRelic) > 0
+                  ? " sig-aura-t" + sigRelicTier(u.sigRelic)
+                  : "")
+              }
+              style={{
+                left: x + "%",
+                top: y + "%",
+                "--unit-color": u.color,
+              }}
+            >
+              <div className="unit-bars">
+                <div className="unit-health">
+                  <i
+                    style={{
+                    transform: `scaleX(${u.hp / u.maxHp})`,
+                    }}
+                  />
+                </div>
+                <div className="unit-energy">
+                <i style={{ transform: `scaleX(${u.energy / 100})` }} />
+                </div>
+              </div>
+              <FighterArt u={u} />
+              <span className="unit-name">
+                {u.name}
+                {u.side === "ally" && u.sigRelic !== null && u.sigRelic !== undefined
+                  ? ` +${u.sigRelic}`
+                  : ""}
+              </span>
+              {(eventsByUnit.get(u.id) || [])
+                .map((e) => (
+                  <span
+                    key={e.id}
+                    className={"combat-float " + e.type}
+                    style={{ color: e.color, "--float-drift": (e.id % 3 - 1) * 17 + "px" }}
+                  >
+                    {e.value}
+                  </span>
+                ))}
+            </div>
+          );
+        })}
+      </div>
+      {battle?.result && (
+        <div className={"battle-result " + battle.result}>
+          <Trophy size={28} />
+          <h3>
+            {battle.result === "complete"
+              ? "HUNT COMPLETE"
+              : battle.result === "victory"
+                ? "VICTORY"
+                : "REGROUP & RISE"}
+          </h3>
+          <p role="status">
+            {battle.result === "complete"
+              ? `Dealt ${fmt(battle.damageDealt || 0)} damage (${guildChestProgress(battle.damageDealt || 0, battle.bossId).count}/${GUILD_CHESTS.length} chests).`
+              : battle.result === "victory"
+                ? mode === "tower"
+                  ? `Floor ${battle.floor} cleared.`
+                  : mode === "arena"
+                    ? "Ladder match won."
+                    : "Another step toward the dawn."
+                : "Level up your heroes and try again."}
+          </p>
+          {mode === "guild" && battle.result === "complete" && (
+            <span className="relic-drop">
+              {battle.rewardedAttempt
+                ? rewardSummary(guildChestProgress(battle.damageDealt || 0, battle.bossId).rewards) || "Practice run recorded"
+                : "Daily chests claimed · Personal best updated"}
+            </span>
+          )}
+          {mode === "arena" && (
+            <span className="relic-drop">
+              {rewardSummary(arenaMatchRewards(battle.rating, battle.result === "victory")) || "Rating unchanged"}
+            </span>
+          )}
+          {mode === "tower" && battle.result === "victory" && (
+            <span className="relic-drop">{rewardSummary(towerRewards(battle.floor))}</span>
+          )}
+          {mode === "campaign" && battle.result === "victory" && (
+            <div className="result-loot">
+              <Resource
+                small
+                type="gold"
+                value={rewards(battle.stage).gold}
+              />
+              <Resource
+                small
+                type="gems"
+                value={rewards(battle.stage).gems}
+              />
+              <Resource
+                small
+                type="essence"
+                value={rewards(battle.stage).essence}
+              />
+            </div>
+          )}
+          {mode === "campaign" && battle.result === "victory" && (
+            <span className="relic-drop">
+              <Hammer size={12} /> +
+              {rewards(battle.stage).forgeTokens} Forge Tokens · +
+              {rewards(battle.stage).emblems} Emblems
+              {rewards(battle.stage).starStones > 0 &&
+                ` · +${rewards(battle.stage).starStones} Star Stones`}
+              {battle.stage % 10 === 0
+                ? " · +10 Arena Tokens · +2 Scrolls"
+                : ""}
+            </span>
+          )}
+          {mode === "campaign" && battle.result === "victory" &&
+            battle.stage % 3 === 0 && (
+              <span className="relic-drop">
+                <Gem size={12} /> Relic discovered · or +40 Relic
+                Dust if owned
+              </span>
+            )}
+        </div>
+      )}
+      <div className="arena-footer">
+        <span>
+          <Shield size={13} /> {fmt(mode === "campaign" ? power : activeBattle.units
+            .filter((u) => u.side === "ally").reduce((n, u) => n + u.maxHp * 0.35 + u.atk * 4, 0))}{" "}
+          <small>SQUAD POWER</small>
+        </span>
+        <span className="enemy-power">
+          <Swords size={13} />{" "}
+          {fmt(mode === "campaign" ? enemyPower(activeBattle.stage) : activeBattle.units
+            .filter((u) => u.side === "enemy").reduce((n, u) => n + u.maxHp * 0.35 + u.atk * 4, 0))}{" "}
+          <small>ENEMY POWER</small>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function CombatSquad({ combat, battle, preview, fighting, save, notify, chooseHero, queueUltimate }) {
+  const snapshot = useSyncExternalStore(combat.subscribe, combat.get);
+  const activeBattle = battle && snapshot?.mode === battle.mode ? snapshot : preview;
+  if (!activeBattle) return null;
+  return (
+    <div className="squad-strip">
+      {(fighting || save.squad.filter(Boolean)).map((id) => {
+        const h = heroById(id),
+          u = activeBattle.units.find((u) => u.id === id),
+          ready = u?.hp > 0 && u.energy >= 100;
+        return (
+          <button
+            key={id}
+            className={
+              "squad-mini " + (ready ? "ultimate-ready" : "")
+            }
+            onClick={() => {
+              if (fighting) {
+                if (ready) {
+                  queueUltimate(id);
+                } else notify("Ultimate charges during combat.");
+              } else chooseHero(h);
+            }}
+          >
+            <div className="mini-portrait">
+              <Portrait h={h} />
+              <span>
+                <Element name={h.element} size={11} />
+              </span>
+            </div>
+            <strong>{h.name}</strong>
+            <small>
+              Lv. {save.heroes[id].level} <span>{h.role}</span>
+              {save.heroes[id].sigRelic !== undefined && save.heroes[id].sigRelic !== null
+                ? ` · +${save.heroes[id].sigRelic}`
+                : ""}
+            </small>
+            <div className="mini-energy">
+              <i style={{ transform: `scaleX(${(u?.energy || 0) / 100})` }} />
+            </div>
+            {ready && <span className="ult-label">ULTIMATE</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 function App() {
@@ -434,11 +770,16 @@ function App() {
     }
     boot.current = offline(s);
   }
+  const [combat] = useState(createCombatStore);
+  function setBattle(next) {
+    combat.set(next);
+    setCurrentBattle(next);
+  }
   const [save, setSave] = useState(boot.current.save),
     [page, setPage] = useState("campaign"),
     [forgeTab, setForgeTab] = useState("Forge"),
     [forgeTier, setForgeTier] = useState("Common"),
-    [currentBattle, setBattle] = useState(null),
+    [currentBattle, setCurrentBattle] = useState(null),
     [running, setRunning] = useState(false),
     [visible, setVisible] = useState(!document.hidden),
     [modal, setModal] = useState(null),
@@ -554,23 +895,25 @@ function App() {
   }, []);
   useEffect(() => {
     if (!running || !visible) return;
-    const t = setInterval(() => {
-      const command = manual.current;
-      manual.current = null;
-      setBattle((b) =>
-        b
-          ? tickBattle(
-              b,
-              0.1 * sr.current.speed,
-              sr.current.autoUlt,
-              Math.random,
-              command,
-            )
-          : b,
-      );
-    }, 100);
-    return () => clearInterval(t);
-  }, [running, visible]);
+    const advance = createCombatClock();
+    let frame;
+    function update(now) {
+      const before = combat.get();
+      if (!before || before.result) return;
+      let battle = before;
+      advance(now, sr.current.speed, () => {
+        const command = manual.current;
+        manual.current = null;
+        battle = tickBattle(battle, COMBAT_STEP, sr.current.autoUlt, Math.random, command);
+        return !battle.result;
+      });
+      if (battle !== before) combat.set(battle);
+      if (battle.result) setCurrentBattle(battle);
+      else frame = requestAnimationFrame(update);
+    }
+    frame = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(frame);
+  }, [combat, running, visible, currentBattle]);
   useEffect(() => {
     if (!currentBattle?.result || rewarded.current) return;
     rewarded.current = true;
@@ -624,6 +967,8 @@ function App() {
     } catch {}
   }
   function startBattle(mode = "campaign", defend = false, bossId = null) {
+    const current = combat.get();
+    if (current && !current.result) return;
     const next = makeBattle(sr.current, mode, defend, bossId ?? guildBossId);
     if (!next) return;
     rewarded.current = false;
@@ -648,6 +993,7 @@ function App() {
   }
   function claim() {
     const l = loot(sr.current);
+    if (!(l.gold || l.essence || l.gems || l.forgeTokens)) return;
     setSave((s) => claimLoot(s));
     setOfflineReport({ seconds: 0, stages: 0 });
     go({ modal: null });
@@ -666,13 +1012,24 @@ function App() {
     }
     go({ modal: "hero", selectedId: h.id });
   }
+  const collection = useMemo(() => {
+    if (page !== "heroes" || filter === "Relics") return [];
+    const query = heroQuery.trim().toLowerCase();
+    const source = filter === "Enemies" ? enemySearchIndex : heroSearchIndex;
+    return source.flatMap(([h, text]) =>
+      text.includes(query) &&
+      (filter === "Enemies" ||
+        ((filter === "All" || h.role === filter) &&
+          (universe === "All" || h.universe === universe))) ? [h] : [],
+    );
+  }, [filter, heroQuery, universe, page]);
   const mode = ["campaign", "tower", "arena", "guild"].includes(page) ? page : null,
     battle = currentBattle?.mode === mode ? currentBattle : null,
     stage = stageInfo(save.stage),
     squadCount = save.squad.filter(Boolean).length,
     campaignComplete = save.stage > CAMPAIGN_STAGES,
-    power = squadPower(save),
-    owned = HEROES.filter((h) => save.heroes[h.id]),
+    power = useMemo(() => squadPower(save), [save.squad, save.heroes, save.gear]),
+    owned = useMemo(() => HEROES.filter((h) => save.heroes[h.id]), [save.heroes]),
     earned = loot(save),
     activeBattle = battle || (mode ? makeBattle(save, mode, false, guildBossId) : null),
     activeCombatants = currentBattle && !currentBattle.result
@@ -681,7 +1038,6 @@ function App() {
     fighting = battle ? activeCombatants : null,
     isBusy = Boolean(currentBattle && !currentBattle.result),
     otherBattle = isBusy && currentBattle.mode !== mode,
-    fightStage = activeBattle?.mode === "campaign" ? stageInfo(activeBattle.stage) : null,
     modeHeading = {
       tower: ["Rift Tower", "Climb an endless tower of parody squads and milestone bosses."],
       arena: ["AFK Arena", "Take on the parody PvP ladder, from Bronze to Legend."],
@@ -694,7 +1050,7 @@ function App() {
     ["campaign", Swords, "Battle"],
     ["heroes", Users, "Heroes"],
     ["summon", Sparkles, "Summon"],
-    ["formation", Map, "Formation"],
+    ["formation", MapIcon, "Formation"],
     ["forge", Hammer, "Shop / Forge"],
     ["afk", Backpack, "AFK rewards"],
   ];
@@ -914,6 +1270,7 @@ function App() {
             }
           >
             <section className="primary-content">
+              <Suspense fallback={PANEL_LOADING}>
               {page === "tower" && <TowerPanel save={save} update={setSave} />}
               {page === "arena" && (
                 <ArenaPanel save={save} update={setSave} isBusy={isBusy} changePage={changePage}
@@ -943,7 +1300,7 @@ function App() {
                   <Check size={48} />
                 </section>
               )}
-              {activeBattle && (page !== "campaign" || !campaignComplete) && (
+              {activeBattle && (
                 <>
                   {page === "campaign" && (
                     <>
@@ -999,221 +1356,8 @@ function App() {
                   {stage.mechanic && <p className="notice">{stage.name}: {stage.mechanic}</p>}
                     </>
                   )}
-                  <div
-                    className={
-                      "arena " +
-                      (activeBattle.events.some((e) => e.type === "skill")
-                        ? "magic-active"
-                        : "")
-                    }
-                  >
-                    <div className="arena-shade" />
-                    <div className="arena-top">
-                      <div className="arena-place">
-                        <span className="live-dot" />
-                        {fightStage?.name || activeBattle.name}
-                        <small>
-                          {fightStage
-                            ? `STAGE ${fightStage.label}`
-                            : mode === "tower"
-                              ? `FLOOR ${activeBattle.floor}`
-                              : mode === "guild"
-                                ? "GUILD HUNT · 90s DAMAGE RACE"
-                                : `${activeBattle.tier} · ${activeBattle.defend ? "DEFENSE" : "LADDER"}`}
-                          {(fightStage?.boss || activeBattle.boss) ? " · BOSS" : ""}
-                        </small>
-                      </div>
-                      {mode === "guild" && (() => {
-                        const gp = guildChestProgress(activeBattle.damageDealt || 0, activeBattle.bossId);
-                        return (
-                          <div className="guild-damage-bar" aria-live="polite">
-                            <strong>{fmt(activeBattle.damageDealt || 0)} DMG</strong>
-                            <span>
-                              {gp.count}/{GUILD_CHESTS.length} chests
-                              {gp.nextChest ? ` · Next: ${fmt(gp.nextChest.damage)}` : " · MAX"}
-                            </span>
-                          </div>
-                        );
-                      })()}
-                      <div className="battle-clock">
-                        <Hourglass size={13} />
-                        {Math.max(0, 90 - Math.floor(activeBattle.elapsed))}s
-                      </div>
-                    </div>
-                    <div className="ambient a1" />
-                    <div className="ambient a2" />
-                    <div className="ambient a3" />
-                    {!battle && mode === "campaign" && (
-                      <div className="arena-intro">
-                        <span>THE VERDANT REACH</span>
-                        <h3>Adventure awaits.</h3>
-                        <p>Your next story begins here.</p>
-                      </div>
-                    )}
-                    <div className="battlefield">
-                      <CombatEffects battle={activeBattle} />
-                      {activeBattle.units.map((u) => {
-                        const positions =
-                          u.side === "ally"
-                            ? [
-                                [32, 63],
-                                [17, 77],
-                                [13, 45],
-                                [29, 28],
-                                [9, 17],
-                              ]
-                            : [
-                                [65, 57],
-                                [81, 77],
-                                [85, 42],
-                                [70, 25],
-                                [91, 17],
-                              ];
-                        const [x, y] = positions[u.slot];
-                        return (
-                          <div
-                            key={u.id}
-                            className={
-                              "fighter " +
-                              u.side +
-                              " " +
-                              u.pose +
-                              (u.hp <= 0 ? " fallen" : "") +
-                              (u.boss ? " boss" : "") +
-                              (u.side === "ally" && sigRelicTier(u.sigRelic) > 0
-                                ? " sig-aura-t" + sigRelicTier(u.sigRelic)
-                                : "")
-                            }
-                            style={{
-                              left: x + "%",
-                              top: y + "%",
-                              "--unit-color": u.color,
-                            }}
-                          >
-                            <div className="unit-bars">
-                              <div className="unit-health">
-                                <i
-                                  style={{
-                                    width: (100 * u.hp) / u.maxHp + "%",
-                                  }}
-                                />
-                              </div>
-                              <div className="unit-energy">
-                                <i style={{ width: u.energy + "%" }} />
-                              </div>
-                            </div>
-                            <FighterArt u={u} />
-                            <span className="unit-name">
-                              {u.name}
-                              {u.side === "ally" && u.sigRelic !== null && u.sigRelic !== undefined
-                                ? ` +${u.sigRelic}`
-                                : ""}
-                            </span>
-                            {activeBattle.events
-                              .filter((e) => e.unit === u.id && e.type !== "fx")
-                              .map((e) => (
-                                <span
-                                  key={e.id}
-                                  className={"combat-float " + e.type}
-                                  style={{ color: e.color }}
-                                >
-                                  {e.value}
-                                </span>
-                              ))}
-                          </div>
-                        );
-                      })}
-                    </div>
-                    {battle?.result && (
-                      <div className={"battle-result " + battle.result}>
-                        <Trophy size={28} />
-                        <h3>
-                          {battle.result === "complete"
-                            ? "HUNT COMPLETE"
-                            : battle.result === "victory"
-                              ? "VICTORY"
-                              : "REGROUP & RISE"}
-                        </h3>
-                        <p role="status">
-                          {battle.result === "complete"
-                            ? `Dealt ${fmt(battle.damageDealt || 0)} damage (${guildChestProgress(battle.damageDealt || 0, battle.bossId).count}/${GUILD_CHESTS.length} chests).`
-                            : battle.result === "victory"
-                              ? mode === "tower"
-                                ? `Floor ${battle.floor} cleared.`
-                                : mode === "arena"
-                                  ? "Ladder match won."
-                                  : "Another step toward the dawn."
-                              : "Level up your heroes and try again."}
-                        </p>
-                        {mode === "guild" && battle.result === "complete" && (
-                          <span className="relic-drop">
-                            {battle.rewardedAttempt
-                              ? rewardSummary(guildChestProgress(battle.damageDealt || 0, battle.bossId).rewards) || "Practice run recorded"
-                              : "Daily chests claimed · Personal best updated"}
-                          </span>
-                        )}
-                        {mode === "arena" && (
-                          <span className="relic-drop">
-                            {rewardSummary(arenaMatchRewards(battle.rating, battle.result === "victory")) || "Rating unchanged"}
-                          </span>
-                        )}
-                        {mode === "tower" && battle.result === "victory" && (
-                          <span className="relic-drop">{rewardSummary(towerRewards(battle.floor))}</span>
-                        )}
-                        {mode === "campaign" && battle.result === "victory" && (
-                          <div className="result-loot">
-                            <Resource
-                              small
-                              type="gold"
-                              value={rewards(battle.stage).gold}
-                            />
-                            <Resource
-                              small
-                              type="gems"
-                              value={rewards(battle.stage).gems}
-                            />
-                            <Resource
-                              small
-                              type="essence"
-                              value={rewards(battle.stage).essence}
-                            />
-                          </div>
-                        )}
-                        {mode === "campaign" && battle.result === "victory" && (
-                          <span className="relic-drop">
-                            <Hammer size={12} /> +
-                            {rewards(battle.stage).forgeTokens} Forge Tokens · +
-                            {rewards(battle.stage).emblems} Emblems
-                            {rewards(battle.stage).starStones > 0 &&
-                              ` · +${rewards(battle.stage).starStones} Star Stones`}
-                            {battle.stage % 10 === 0
-                              ? " · +10 Arena Tokens · +2 Scrolls"
-                              : ""}
-                          </span>
-                        )}
-                        {mode === "campaign" && battle.result === "victory" &&
-                          battle.stage % 3 === 0 && (
-                            <span className="relic-drop">
-                              <Gem size={12} /> Relic discovered · or +40 Relic
-                              Dust if owned
-                            </span>
-                          )}
-                      </div>
-                    )}
-                    <div className="arena-footer">
-                      <span>
-                        <Shield size={13} /> {fmt(mode === "campaign" ? power : activeBattle.units
-                          .filter((u) => u.side === "ally").reduce((n, u) => n + u.maxHp * 0.35 + u.atk * 4, 0))}{" "}
-                        <small>SQUAD POWER</small>
-                      </span>
-                      <span className="enemy-power">
-                        <Swords size={13} />{" "}
-                        {fmt(mode === "campaign" ? enemyPower(activeBattle.stage) : activeBattle.units
-                          .filter((u) => u.side === "enemy").reduce((n, u) => n + u.maxHp * 0.35 + u.atk * 4, 0))}{" "}
-                        <small>ENEMY POWER</small>
-                      </span>
-                    </div>
-                  </div>
+                  <BattleArena key={mode} combat={combat} battle={battle} preview={activeBattle}
+                    mode={mode} power={power} speed={save.speed} paused={Boolean(battle && !battle.result && !running)} />
                   <div className="battle-controls">
                     <div className="battle-toggles">
                       <button
@@ -1230,7 +1374,7 @@ function App() {
                         onClick={() =>
                           setSave((s) => ({
                             ...s,
-                            speed: s.speed === 3 ? 1 : s.speed + 1,
+                            speed: s.speed === 4 ? 1 : s.speed + 1,
                           }))
                         }
                       >
@@ -1254,6 +1398,7 @@ function App() {
                     </div>
                     <button
                       className="primary-button battle-button"
+                      disabled={mode === "campaign" && campaignComplete && !otherBattle}
                       onClick={() =>
                         otherBattle
                           ? changePage(currentBattle.mode)
@@ -1287,47 +1432,9 @@ function App() {
                       {battle?.defend && fighting ? "View defense" : "Edit formation"} <ArrowRight size={14} />
                     </button>
                   </div>
-                  <div className="squad-strip">
-                    {(fighting || save.squad.filter(Boolean)).map((id) => {
-                      const h = heroById(id),
-                        u = activeBattle.units.find((u) => u.id === id),
-                        ready = u?.energy >= 100;
-                      return (
-                        <button
-                          key={id}
-                          className={
-                            "squad-mini " + (ready ? "ultimate-ready" : "")
-                          }
-                          onClick={() => {
-                            if (battle && !battle.result) {
-                              if (ready) {
-                                manual.current = id;
-                                notify(h.skill + " ready!");
-                              } else notify("Ultimate charges during combat.");
-                            } else chooseHero(h);
-                          }}
-                        >
-                          <div className="mini-portrait">
-                            <Portrait h={h} />
-                            <span>
-                              <Element name={h.element} size={11} />
-                            </span>
-                          </div>
-                          <strong>{h.name}</strong>
-                          <small>
-                            Lv. {save.heroes[id].level} <span>{h.role}</span>
-                            {save.heroes[id].sigRelic !== undefined && save.heroes[id].sigRelic !== null
-                              ? ` · +${save.heroes[id].sigRelic}`
-                              : ""}
-                          </small>
-                          <div className="mini-energy">
-                            <i style={{ width: (u?.energy || 0) + "%" }} />
-                          </div>
-                          {ready && <span className="ult-label">ULTIMATE</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <CombatSquad combat={combat} battle={battle} preview={activeBattle}
+                    fighting={fighting} save={save} notify={notify} chooseHero={chooseHero}
+                    queueUltimate={(id) => { manual.current = id; }} />
                 </>
               )}
               {page === "heroes" && (
@@ -1397,7 +1504,7 @@ function App() {
                         {UNIVERSES.map((u) => (
                           <option key={u} value={u}>
                             {u} ·{" "}
-                            {HEROES.filter((h) => h.universe === u).length}
+                            {universeCounts.get(u)}
                           </option>
                         ))}
                       </select>
@@ -1489,12 +1596,7 @@ function App() {
                       <p className="notice">
                         Meet the Rift's troublemakers from Campaign and Rift Tower.
                       </p>
-                      <div className="enemy-grid">
-                        {ENEMIES.filter((h) =>
-                          (h.name + " " + h.role + " " + h.element + " " + (h.theme || ""))
-                            .toLowerCase()
-                            .includes(heroQuery.toLowerCase()),
-                        ).map((h) => (
+                      <CollectionGrid key={heroQuery} items={collection} className="enemy-grid" renderCard={(h) => (
                           <div className="enemy-codex-card" key={h.id}>
                             <div className="enemy-art">
                               <FighterArt
@@ -1515,34 +1617,15 @@ function App() {
                               </span>
                             </div>
                           </div>
-                        ))}
-                      </div>
+                        )} />
                     </>
                   ) : (
-                    <div className="hero-grid">
-                      {HEROES.filter(
-                        (h) =>
-                          (filter === "All" || h.role === filter) &&
-                          (universe === "All" || h.universe === universe) &&
-                          (
-                            h.name +
-                            " " +
-                            h.title +
-                            " " +
-                            h.element +
-                            " " +
-                            h.role +
-                            " " +
-                            h.universe +
-                            " " +
-                            (h.franchise || "") +
-                            " " +
-                            (h.lore || "")
-                          )
-                            .toLowerCase()
-                            .includes(heroQuery.toLowerCase()),
-                      ).map((h) => heroCard(h, !save.heroes[h.id]))}
-                    </div>
+                    <CollectionGrid
+                      key={JSON.stringify([filter, universe, heroQuery])}
+                      items={collection}
+                      className="hero-grid"
+                      renderCard={(h) => heroCard(h, !save.heroes[h.id])}
+                    />
                   )}
                 </>
               )}
@@ -1801,9 +1884,7 @@ function App() {
                       Move {heroById(save.squad[slot]).name} to reserves
                     </button>
                   )}
-                  <div className="hero-grid">
-                    {owned.map((h) => heroCard(h))}
-                  </div>
+                  <CollectionGrid items={owned} className="hero-grid" renderCard={(h) => heroCard(h)} />
                 </>
               )}
               {page === "afk" && (
@@ -1843,7 +1924,8 @@ function App() {
                       <span>Moonstones</span>
                     </div>
                   </div>
-                  <button className="primary-button" onClick={claim}>
+                  <button className="primary-button" onClick={claim}
+                    disabled={!(earned.gold || earned.essence || earned.gems || earned.forgeTokens)}>
                     <Gift size={17} /> Collect rewards <ArrowRight size={16} />
                   </button>
                   <div className="afk-meter">
@@ -1880,6 +1962,7 @@ function App() {
                   </p>
                 </div>
               )}
+              </Suspense>
             </section>
             <aside className="right-rail">
               <div className="daily-card">
@@ -1931,7 +2014,6 @@ function App() {
                 </div>
                 <button
                   onClick={() => {
-                    setOfflineReport({ seconds: earned.seconds, stages: 0 });
                     go({ modal: "offline" });
                   }}
                 >
@@ -2069,7 +2151,7 @@ function App() {
                     <span>
                       <b>Follow the campaign</b>Tap Begin battle. Heroes attack
                       automatically; turn Auto off to trigger charged ultimates
-                      by tapping a hero. Try 2× or 3× speed.
+                      by tapping a hero. Try up to 4× speed.
                     </span>
                   </p>
                   <p>
@@ -2104,12 +2186,12 @@ function App() {
                 </p>
               </>
             ) : modal === "bounties" ? (
-              <BountyBoard
+              <Suspense fallback={PANEL_LOADING}><BountyBoard
                 save={save}
                 heroes={HEROES}
                 update={setSave}
                 fighting={activeCombatants || []}
-              />
+              /></Suspense>
             ) : modal === "hero" && selected ? (
               (() => {
                 const h = selected,
@@ -2261,12 +2343,12 @@ function App() {
                       );
                     })()}
                     <h3 className="equipment-heading">Hero equipment</h3>
-                    <EquipmentPicker
+                    <Suspense fallback={PANEL_LOADING}><EquipmentPicker
                       save={save}
                       hero={h}
                       update={setSave}
                       disabled={!isOwned}
-                    />
+                    /></Suspense>
                     <button
                       className="text-button"
                       onClick={() => {
@@ -2360,7 +2442,8 @@ function App() {
                   {Math.floor((earned.seconds % 3600) / 60)}m accumulated · 12h
                   maximum
                 </p>
-                <button className="primary-button full" onClick={claim}>
+                <button className="primary-button full" onClick={claim}
+                  disabled={!(earned.gold || earned.essence || earned.gems || earned.forgeTokens)}>
                   <Gift size={17} /> Claim rewards <ArrowRight size={16} />
                 </button>
               </>
@@ -2486,6 +2569,7 @@ function App() {
                     onChange={async (e) => {
                       const f = e.target.files?.[0];
                       if (!f) return;
+                      e.target.value = "";
                       try {
                         if (f.size > 100000) throw Error();
                         const loaded = cleanSave(JSON.parse(await f.text()));
@@ -2497,6 +2581,7 @@ function App() {
                           return;
                         const r = offline(loaded);
                         setSave(r.save);
+                        setOfflineReport(r);
                         setBattle(null);
                         setRunning(false);
                         go({ modal: null, selectedId: null });
@@ -2504,7 +2589,6 @@ function App() {
                       } catch {
                         notify("That file is not a valid Everdawn save.");
                       }
-                      e.target.value = "";
                     }}
                   />
                   <button
@@ -2524,6 +2608,7 @@ function App() {
                         )
                       ) {
                         setSave(freshSave());
+                        setOfflineReport({ seconds: 0, stages: 0 });
                         setBattle(null);
                         setRunning(false);
                         go({

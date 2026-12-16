@@ -163,6 +163,18 @@ test("hostile gear imports cannot share equipment, cross slots, create invalid t
   assert.equal(n.heroes.lyra.equipment.Weapon, undefined);
   assert.equal(craftGear(n, GEAR[0].id).gear.at(-1).uid, "forged-76");
 });
+test("crafting after import preserves unique gear IDs at the safe-integer boundary", () => {
+  const save = freshSave(1000);
+  const base = GEAR[0].id;
+  save.gear.push(
+    { uid: "forged-1", base },
+    { uid: `forged-${Number.MAX_SAFE_INTEGER}`, base },
+    { uid: "forged-9999999999999999999999999999", base },
+  );
+  const imported = cleanSave(save, 1000);
+  assert.equal(imported.gear.length, save.gear.length - 1);
+  assert.equal(craftGear(imported, base).gear.at(-1).uid, "forged-2");
+});
 test("scroll and faction summons debit only their currency and share hard pity", () => {
   const s = freshSave();
   const scroll = summon(s, 1, () => 0.9, "scrolls");

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { combatEffect } from "./multiverse.js";
 
 export function HeroAccents({ u }) {
@@ -230,146 +230,139 @@ export function VectorPortrait({ h, className = "" }) {
   );
 }
 
-const positions = {
-  ally: [
-    [32, 63],
-    [17, 77],
-    [13, 45],
-    [29, 28],
-    [9, 17],
-  ],
-  enemy: [
-    [65, 57],
-    [81, 77],
-    [85, 42],
-    [70, 25],
-    [91, 17],
-  ],
+export const fighterPositions = {
+  ally: [[32, 63], [17, 77], [13, 45], [29, 28], [9, 17]],
+  enemy: [[65, 57], [81, 77], [85, 42], [70, 25], [91, 17]],
 };
-export function CombatEffects({ battle }) {
-  return (
-    <svg
-      className="combat-effects"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      {battle.events
-        .filter((e) => e.type === "fx")
-        .map((e) => {
-          const a = battle.units.find((u) => u.id === e.source),
-            b = battle.units.find((u) => u.id === e.unit);
-          if (!a || !b) return null;
-          const [x1, y1] = positions[a.side][a.slot],
-            [x2, y2] = positions[b.side][b.slot];
-          const effect = e.ultimate
-            ? combatEffect(a)
-            : e.technique
-              ? a.fx.technique
-              : a.fx?.basic || (["Mage", "Ranger", "Support"].includes(a.role)
-              ? "projectile"
-              : "dash");
-          const path = `M${x1} ${y1 - 8}Q${(x1 + x2) / 2} ${Math.min(y1, y2) - 14 - (a.fx?.arc ?? ((a.portraitSeed || 0) % 7))} ${x2} ${y2 - 8}`;
-          return (
-            <g
-              key={e.id}
-              className={`combat-fx fx-${effect} ${e.ultimate ? "empowered" : ""}`}
-              style={{ color: a.color, "--fx-hue": a.color }}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth=".65"
-            >
-              {["beam", "chain", "volley", "dash", "wave"].includes(effect) ? (
-                <>
-                  <path d={path} className="fx-trail" />
-                  {effect === "chain" && (
-                    <path
-                      d={`M${x1} ${y1 - 8} ${x1 + 9} ${y1 - 15} ${x1 + 14} ${y1 - 3} ${x2 - 7} ${y2 - 18} ${x2} ${y2 - 8}`}
-                      strokeWidth="1.1"
-                    />
-                  )}
-                  {effect === "volley" &&
-                    [-5, 5].map((dy) => (
-                      <path
-                        key={dy}
-                        d={`M${x1} ${y1 - 8 + dy}Q50 ${y1 - 25 + dy} ${x2} ${y2 - 8}`}
-                      />
-                    ))}
-                </>
-              ) : (
-                <circle
-                  r={e.ultimate ? "2.3" : "1.2"}
-                  fill="currentColor"
-                  stroke="#fff1bd"
-                  strokeWidth=".25"
-                >
-                  <animateMotion dur=".45s" path={path} fill="freeze" />
-                </circle>
-              )}
-              <g transform={`translate(${x2}, ${y2 - 8})`}>
-                <circle
-                  className="fx-impact"
-                  r={e.ultimate ? "7" : "3"}
-                  strokeWidth={effect === "slam" ? "1.5" : ".5"}
-                />
-                {[
-                  "starfall",
-                  "rune",
-                  "orbit",
-                  "bloom",
-                  "pulse",
-                  "shield",
-                ].includes(effect) && (
-                  <>
-                    <path
-                      className="fx-sigil"
-                      d={
-                        effect === "shield"
-                          ? "M-7-7 0-10 7-7V2L0 9-7 2Z"
-                          : effect === "rune"
-                            ? "M0-9 8 5H-8ZM0 9-8-5H8Z"
-                            : "M0-10 2-3 9-3 4 2 6 9 0 5-6 9-4 2-9-3H-2Z"
-                      }
-                    />
-                    <circle className="fx-sigil" r="10" strokeDasharray="2 3" />
-                  </>
-                )}
-                {e.crit && a.fx && (
-                  <path
-                    className="fx-sparks"
-                    d={Array.from({ length: a.fx.crit }, (_, i) => {
-                      const angle = i * Math.PI * 2 / a.fx.crit;
-                      const ray = (radius) => `${Math.cos(angle) * radius} ${Math.sin(angle) * radius}`;
-                      return `M${ray(6)}L${ray(11)}`;
-                    }).join("")}
-                    strokeWidth="1.4"
-                  />
-                )}
-                {a.fx?.spokes && (e.ultimate || e.technique) && (
-                  <g transform={`rotate(${a.fx.rotation})`}>
-                    <path
-                      className="fx-sparks"
-                      d={Array.from({ length: a.fx.spokes }, (_, i) => {
-                        const theta = i * Math.PI * 2 / a.fx.spokes;
-                        const point = (radius, bend = 0) =>
-                          `${Math.cos(theta + bend) * radius} ${Math.sin(theta + bend) * radius}`;
-                        return `M${point(8)}Q${point(14, 0.15)} ${point(e.ultimate ? 18 : 14, 0.3)}`;
-                      }).join("")}
-                      strokeWidth="1.2"
-                    />
-                  </g>
-                )}
-                {e.ultimate && !a.fx?.spokes && (
-                  <path
-                    className="fx-sparks"
-                    d="M0-12V-8M0 8V12M-12 0H-8M8 0H12M-9-9-6-6M6 6 9 9M-9 9-6 6M6-6 9-9"
-                    strokeWidth="1"
-                  />
-                )}
-              </g>
-            </g>
-          );
-        })}
-    </svg>
-  );
+
+const PARTICLE_LIMIT = 24;
+const trailTypes = new Set(["beam", "chain", "volley", "dash", "wave"]);
+
+export function CombatEffects({ battle, speed, paused }) {
+  const canvasRef = useRef(null);
+  const actions = useRef({ effects: [], known: 0, battle: null, start: null });
+  const wake = useRef(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let width = 0, height = 0, frame = null;
+    function draw(now) {
+      frame = null;
+      ctx.clearRect(0, 0, width, height);
+      const { effects } = actions.current;
+      const reduced = reducedMotion.matches;
+      for (let i = effects.length - 1; i >= 0; i--) {
+        if (now - effects[i].start >= effects[i].duration) effects.splice(i, 1);
+      }
+      for (const e of effects) {
+        const t = reduced ? 0.57 : Math.max(0, (now - e.start) / e.duration);
+        const progress = Math.min(1, 1 - (1 - t) ** 3);
+        const [x1, x2, y1, y2] = [e.x1 * width, e.x2 * width, e.y1 * height, e.y2 * height];
+        const cx = (x1 + x2) / 2, cy = Math.min(y1, y2) - height * e.arc;
+        const x = (1 - progress) ** 2 * x1 + 2 * (1 - progress) * progress * cx + progress ** 2 * x2;
+        const y = (1 - progress) ** 2 * y1 + 2 * (1 - progress) * progress * cy + progress ** 2 * y2;
+        ctx.strokeStyle = e.color;
+        ctx.fillStyle = e.color;
+        ctx.lineWidth = e.ultimate ? 2.4 : e.type === "wave" ? 2 : 1.3;
+        ctx.globalAlpha = (e.ultimate ? 0.92 : 0.76) * (1 - t);
+        if (!reduced && t < 0.64) {
+          ctx.beginPath();
+          if (trailTypes.has(e.type)) {
+            const paths = e.type === "volley" ? [-7, 0, 7] : [0];
+            for (const offset of paths) {
+              ctx.moveTo(x1, y1);
+              if (e.type === "chain") {
+                ctx.lineTo((x1 + x) * 0.5, (y1 + y) * 0.5 - 12);
+                ctx.lineTo(x, y);
+              } else {
+                ctx.quadraticCurveTo(x1 + (cx - x1) * progress, y1 + (cy - y1) * progress + offset, x, y);
+              }
+            }
+            ctx.stroke();
+          } else {
+            ctx.arc(x, y, e.ultimate ? 4 : 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        if (t >= 0.2) {
+          let shock = Math.max(0, (t - 0.2) / 0.8);
+          if (!reduced && (e.critical || e.ultimate)) {
+            // Hold the first impact silhouette before the particles expand.
+            shock = Math.max(0, (shock - 0.09) / 0.91);
+          }
+          const radius = (e.ultimate ? 9 : 4) + (e.ultimate ? 24 : 12) * shock;
+          ctx.beginPath();
+          ctx.arc(x2, y2, radius, 0, Math.PI * 2);
+          const count = e.ultimate || e.critical ? e.spokes : 0;
+          for (let ray = 0; ray < count; ray++) {
+            const angle = ray * Math.PI * 2 / count + e.rotation;
+            const dx = Math.cos(angle), dy = Math.sin(angle);
+            ctx.moveTo(x2 + dx * radius, y2 + dy * radius);
+            ctx.lineTo(x2 + dx * (radius + 8), y2 + dy * (radius + 8));
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+      if (effects.length) frame = requestAnimationFrame(draw);
+    }
+    wake.current = () => {
+      if (frame === null) frame = requestAnimationFrame(draw);
+    };
+    const resize = new ResizeObserver(([entry]) => {
+      ({ width, height } = entry.contentRect);
+      const dpr = Math.min(devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      wake.current?.();
+    });
+    resize.observe(canvas);
+    return () => {
+      resize.disconnect();
+      if (frame !== null) cancelAnimationFrame(frame);
+      wake.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const state = actions.current;
+    const freshBattle = state.battle !== battle.units[0]?.id || battle.serial < state.known || battle.elapsed === 0;
+    if (freshBattle) {
+      state.battle = battle.units[0]?.id;
+      state.known = 0;
+      state.effects.length = 0;
+    }
+    if (paused || battle.result) {
+      state.effects.length = 0;
+      state.known = battle.serial;
+      wake.current?.();
+      return;
+    }
+    const units = new Map(battle.units.map((u) => [u.id, u]));
+    const start = performance.now();
+    for (const event of battle.events) {
+      if (event.type !== "fx" || event.id <= state.known) continue;
+      const a = units.get(event.source), b = units.get(event.unit);
+      if (!a || !b) continue;
+      const [x1, y1] = fighterPositions[a.side][a.slot];
+      const [x2, y2] = fighterPositions[b.side][b.slot];
+      const type = event.ultimate ? combatEffect(a)
+        : event.technique ? a.fx?.technique
+          : a.fx?.basic || (["Mage", "Ranger", "Support"].includes(a.role) ? "projectile" : "dash");
+      state.effects.push({
+        x1: x1 / 100, x2: x2 / 100, y1: (y1 - 8) / 100, y2: (y2 - 8) / 100,
+        arc: (14 + (a.fx?.arc ?? (a.portraitSeed || 0) % 7)) / 100,
+        type, color: a.color, ultimate: event.ultimate, critical: event.crit,
+        spokes: Math.min(10, a.fx?.spokes || a.fx?.crit || 6),
+        rotation: (a.fx?.rotation || 0) * Math.PI / 180,
+        start, duration: (event.ultimate ? 650 : 440) / Math.sqrt(speed),
+      });
+    }
+    state.known = battle.serial;
+    if (state.effects.length > PARTICLE_LIMIT) state.effects.splice(0, state.effects.length - PARTICLE_LIMIT);
+    if (state.effects.length || freshBattle) wake.current?.();
+  }, [battle, speed, paused]);
+  return <canvas ref={canvasRef} className="combat-effects" aria-hidden="true" />;
 }

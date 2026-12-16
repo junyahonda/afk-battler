@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import config, { heroArtPrecache } from "../vite.config.js";
+import config from "../vite.config.js";
 
 function worker() {
   const listeners = {},
@@ -12,8 +12,9 @@ function worker() {
   const key = (request) =>
     typeof request === "string" ? request : request.url;
   const cache = {
-    addAll: async (urls) => {
-      precached.push(...urls);
+    addAll: async (requests) => {
+      precached.push(...requests.map((request) => new URL(request.url).pathname));
+      assert.ok(requests.every((request) => request.cache === "reload"));
     },
     match: async (request, options = {}) => {
       const response = entries.get(key(request));
@@ -56,6 +57,7 @@ function worker() {
     {
       self,
       URL,
+      Request,
       Response,
       caches: {
         open: async () => cache,
@@ -119,32 +121,24 @@ function worker() {
     },
   };
 }
-test("production precache includes every hero portrait, including Nyx and the starters", () => {
-  const files = readdirSync(new URL("../public/art", import.meta.url)).filter(
-    (file) => /^hero-\d+\.webp$/.test(file),
-  );
-  const precache = heroArtPrecache();
-  assert.equal(precache.length, files.length);
-  assert.equal(new Set(precache).size, files.length);
-  for (const index of [0, 1, 2, 3, 4, 5])
-    assert.ok(precache.includes(`/art/hero-${index}.webp`));
-});
-
-test("the production shell precaches battlefield artwork before the first offline reload", () => {
+test("production precaches the battlefield, starter portraits and deferred panels, not the full collection", () => {
   let worker;
   config.plugins[0].generateBundle.call({
     emitFile: (asset) => { worker = asset.source; },
-  }, {}, {});
+  }, {}, { "assets/BattleModes-abc.js": {}, "assets/game-abc.css": {} });
   const manifest = JSON.parse(/^self\.__PRECACHE_MANIFEST__=(.+);$/m.exec(worker)[1]);
   assert.ok(manifest.includes("/art/evergreen-sanctum.webp"));
-  assert.ok(heroArtPrecache().every((path) => manifest.includes(path)));
+  assert.deepEqual(manifest.filter((path) => path.startsWith("/art/hero-")),
+    Array.from({ length: 6 }, (_, index) => `/art/hero-${index}.webp`));
+  assert.ok(manifest.includes("/assets/BattleModes-abc.js"));
+  assert.ok(manifest.includes("/assets/game-abc.css"));
 });
 
 test("offline installation precaches the shell and activation only deletes older app caches", async () => {
   const w = worker();
   await w.lifecycle("install");
   assert.deepEqual(w.precached, ["/index.html", "/assets/game-v2.js"]);
-  assert.ok(w.skipped);
+  assert.equal(w.skipped, false);
   await w.lifecycle("activate");
   assert.deepEqual(w.deleted, ["everdawn-shell-old"]);
   assert.ok(w.claimed);
@@ -154,6 +148,7 @@ test("offline navigation uses cached HTML without converting missing assets into
   w.entries.set("/index.html", new Response("saved shell"));
   w.offline();
   assert.equal(await (await w.request("/", "navigate")).text(), "saved shell");
+  assert.equal(w.fetches, 0);
   assert.equal((await w.request("/assets/missing.js")).type, "error");
   assert.equal(w.request("https://fonts.example/font.woff2"), undefined);
   assert.equal(w.request("/save", "cors", "POST"), undefined);

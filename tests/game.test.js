@@ -98,6 +98,21 @@ test("offline campaign progresses only when enabled, powerful, and previously vi
   assert.equal(offline(r.save, 1000 + 3600000).stages, 0);
   assert.ok(r.stages <= 40);
 });
+test("claiming before any loot is accrued does not reset the accrual clock", () => {
+  const save = freshSave(1000);
+  assert.equal(claimLoot(save, 3500), save);
+  assert.equal(claimLoot(save, 4000).gold, save.gold + 1);
+});
+
+test("import preserves 4× speed and rejects arrays and inherited relic names", () => {
+  const save = freshSave(1000);
+  save.speed = 4;
+  save.heroes.aurel.relic = "constructor";
+  const imported = cleanSave(save, 1000);
+  assert.equal(imported.speed, 4);
+  assert.equal(imported.heroes.aurel.relic, undefined);
+  assert.throws(() => cleanSave({ ...save, heroes: [] }), /Not an Everdawn save/);
+});
 test("stage rewards pay once; relics drop every third stage", () => {
   let s = freshSave();
   s = victory(s, 1);

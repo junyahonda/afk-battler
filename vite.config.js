@@ -1,17 +1,13 @@
 import { defineConfig } from "vite";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
-export function heroArtPrecache() {
-  return readdirSync(new URL("./public/art", import.meta.url))
-    .filter((file) => /^hero-\d+\.webp$/.test(file))
-    .sort(
-      (a, b) =>
-        Number(a.match(/hero-(\d+)\.webp/)[1]) -
-        Number(b.match(/hero-(\d+)\.webp/)[1]),
-    )
-    .map((file) => `/art/${file}`);
-}
+const coreAssets = [
+  "/icon.svg",
+  "/manifest.webmanifest",
+  "/art/evergreen-sanctum.webp",
+  ...Array.from({ length: 6 }, (_, index) => `/art/hero-${index}.webp`),
+];
 
 export default defineConfig({
   plugins: [
@@ -26,12 +22,8 @@ export default defineConfig({
           .filter((file) => /\.(js|css)$/.test(file))
           .map((file) => `/${file}`);
         const manifest = [
-          "/",
           "/index.html",
-          "/icon.svg",
-          "/manifest.webmanifest",
-          "/art/evergreen-sanctum.webp",
-          ...heroArtPrecache(),
+          ...coreAssets,
           ...assets,
         ];
         const revision = createHash("sha256")
@@ -40,6 +32,7 @@ export default defineConfig({
               JSON.stringify(manifest) +
               readFileSync(new URL("./index.html", import.meta.url)),
           )
+          .update(Buffer.concat(coreAssets.map((path) => readFileSync(new URL(`./public${path}`, import.meta.url)))))
           .digest("hex")
           .slice(0, 16);
         this.emitFile({

@@ -334,6 +334,16 @@ test("Signature Relics unlock at +0, scale to +30, and apply +10/+20/+30 combat 
   );
 });
 
+test("Guild hunt damage never includes overkill", () => {
+  const battle = makeBattle(freshSave(1000), "guild");
+  const boss = battle.units.find((unit) => unit.guildBoss);
+  const attacker = battle.units.find((unit) => unit.side === "ally");
+  battle.units = [{ ...attacker, atk: 10000, cooldown: 0 }, { ...boss, hp: 100 }];
+  const result = tickBattle(battle, 0.1, true, () => 0.5);
+  assert.equal(result.damageDealt, 100);
+  assert.equal(result.result, "complete");
+});
+
 test("v4 saves migrate cleanly to v5 and hostile v5 guild/sigRelic data is sanitized", () => {
   const now = 5000;
   const v4 = {
