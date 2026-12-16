@@ -1944,7 +1944,10 @@ main {
   left: 0;
   right: 0;
   font-family: var(--serif);
-  font-size: 17px;
+  font-size: 15px;
+  line-height: 1.1;
+  padding-inline: 3px;
+  overflow-wrap: anywhere;
   text-shadow: 0 1px 3px #000;
   background: #13231c8c;
 }
