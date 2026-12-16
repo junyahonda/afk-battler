@@ -375,12 +375,11 @@ export function cleanSave(raw, now = Date.now()) {
   s.speed = [1, 2, 3, 4].includes(raw.speed) ? raw.speed : 1;
   return s;
 }
-// Ignore presence-only timestamps when deciding whether another tab changed gameplay.
 export function sameProgress(a, b) {
-  const fingerprint = (s) =>
-    JSON.stringify(cleanSave(s), (key, value) =>
-      key === "lastSeen" ? undefined : value,
-    );
+  const fingerprint = (s) => {
+    const { lastSeen, sound, haptics, ...progress } = cleanSave(s);
+    return JSON.stringify(progress);
+  };
   return fingerprint(a) === fingerprint(b);
 }
 export function stats(h, owned = { level: 1, stars: 1 }, inventory = []) {

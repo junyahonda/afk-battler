@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { combatCue, createFeedback, summonCue } from "../src/feedback.js";
-import { cleanSave, freshSave } from "../src/game.js";
+import { cleanSave, freshSave, sameProgress } from "../src/game.js";
+
+test("cross-tab sound and haptics changes do not invalidate active combat", () => {
+  const save = freshSave(1);
+  assert.equal(sameProgress(save, { ...save, sound: false }), true);
+  assert.equal(sameProgress(save, { ...save, haptics: false }), true);
+  assert.equal(sameProgress(save, { ...save, haptics: false, gold: save.gold - 1 }), false);
+});
 
 test("feedback defaults migrate without changing an explicit opt-out", () => {
   const save = freshSave();
