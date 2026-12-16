@@ -2829,12 +2829,16 @@ function App() {
 }
 createRoot(document.getElementById("root")).render(<App />);
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  const sw = navigator.serviceWorker,
-    hadController = !!sw.controller;
-  let reloading = false;
+  const sw = navigator.serviceWorker;
+  let controlled = !!sw.controller,
+    reloading = false;
   // Installed mobile apps resume instead of reloading; move them onto a new deploy.
   sw.addEventListener("controllerchange", () => {
-    if (!hadController || reloading) return;
+    if (!controlled) {
+      controlled = true;
+      return;
+    }
+    if (reloading) return;
     reloading = true;
     window.location.reload();
   });
