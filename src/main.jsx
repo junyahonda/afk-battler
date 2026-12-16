@@ -2829,9 +2829,33 @@ function App() {
 }
 createRoot(document.getElementById("root")).render(<App />);
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  const sw = navigator.serviceWorker,
+    hadController = !!sw.controller;
+  let reloading = false;
+  // Installed mobile apps resume instead of reloading; move them onto a new deploy.
+  sw.addEventListener("controllerchange", () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
   window.addEventListener("load", () => {
-    navigator.serviceWorker
-      .register("/sw.js", { updateViaCache: "none" })
+    sw.register("/sw.js", { updateViaCache: "none" })
+      .then((registration) => {
+        const activate = (worker) => {
+          if (worker && sw.controller) worker.postMessage("skip-waiting");
+        };
+        activate(registration.waiting);
+        registration.addEventListener("updatefound", () => {
+          const worker = registration.installing;
+          worker?.addEventListener("statechange", () => {
+            if (worker.state === "installed") activate(worker);
+          });
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible")
+            registration.update().catch(() => {});
+        });
+      })
       .catch(() => {
         // Storage-restricted/private modes can still play and export local saves.
       });

@@ -10,6 +10,10 @@ self.addEventListener("install", (event) => {
       ))),
   );
 });
+// The page asks a waiting worker to take over, then reloads onto the new build.
+self.addEventListener("message", (event) => {
+  if (event.data === "skip-waiting") self.skipWaiting();
+});
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
