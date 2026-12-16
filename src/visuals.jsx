@@ -52,8 +52,11 @@ export function HeroAccents({ u }) {
 }
 
 export function VectorPortrait({ h, className = "" }) {
-  const seed = h.portraitSeed || 0,
-    id = `portrait-${h.id}`;
+  const seed = h.portraitSeed ?? (Number.isInteger(h.art) ? h.art : 0),
+    id = `portrait-${h.id}`,
+    color = h.color || "#8fa998",
+    hair = h.hair || "#3c2a21",
+    skin = h.skin || "#efc9aa";
   const mark =
     {
       ball: "◉",
@@ -85,12 +88,12 @@ export function VectorPortrait({ h, className = "" }) {
     >
       <defs>
         <linearGradient id={id} x2=".8" y2="1">
-          <stop stopColor={h.color} />
+          <stop stopColor={color} />
           <stop offset="1" stopColor="#101d2b" />
         </linearGradient>
         <radialGradient id={`${id}-halo`}>
-          <stop stopColor={h.color} stopOpacity=".7" />
-          <stop offset="1" stopColor={h.color} stopOpacity="0" />
+          <stop stopColor={color} stopOpacity=".7" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
         </radialGradient>
       </defs>
       <path fill={`url(#${id})`} d="M0 0H200V260H0Z" />
@@ -100,7 +103,7 @@ export function VectorPortrait({ h, className = "" }) {
         <circle cx="100" cy="97" r="69" />
         <path d={`M${20 + (seed % 20)} 0 180 260M0 190 200 40M0 220 200 70`} />
       </g>
-      <g fill={h.color} opacity=".35">
+      <g fill={color} opacity=".35">
         {[0, 1, 2, 3, 4].map((n) => (
           <path
             key={n}
@@ -110,27 +113,27 @@ export function VectorPortrait({ h, className = "" }) {
       </g>
       <path
         d="M21 260 32 178Q45 151 78 148H122Q159 152 170 178L184 260Z"
-        fill={h.hair}
+        fill={hair}
       />
       <path
         d="M35 260 46 179 78 153 100 182 122 153 158 183 170 260Z"
-        fill={h.color}
+        fill={color}
         stroke="#e7ce8f"
         strokeWidth="2"
       />
       <path d="M75 147 100 182 125 147 113 219H88Z" fill="#132937" />
-      <path d="M84 132H116V159L100 174 84 159Z" fill={h.skin} />
+      <path d="M84 132H116V159L100 174 84 159Z" fill={skin} />
       <path
         d={
           seed % 2
             ? "M58 69Q55 24 102 29T143 72L139 121 117 146H81L60 120Z"
             : "M55 72Q59 25 102 29T146 77L138 120 119 145H80L60 119Z"
         }
-        fill={h.hair}
+        fill={hair}
       />
       <path
         d="M65 74Q70 47 102 48T136 76L131 118Q101 153 72 117Z"
-        fill={h.skin}
+        fill={skin}
       />
       <path
         d={
@@ -140,11 +143,11 @@ export function VectorPortrait({ h, className = "" }) {
               ? "M58 80Q47 18 106 28Q154 26 143 86L122 54 99 74 87 52Z"
               : "M59 86Q41 35 82 25L141 43 147 79 111 51 77 67 70 90Z"
         }
-        fill={h.hair}
+        fill={hair}
       />
       <path
         d="M76 91 88 88M112 88 125 91"
-        stroke={h.hair}
+        stroke={hair}
         strokeWidth="3"
         strokeLinecap="round"
       />
@@ -163,7 +166,7 @@ export function VectorPortrait({ h, className = "" }) {
       {seed % 6 === 0 && (
         <path
           d="m58 56-7-33 25 16 23-30 20 31 31-14-10 35Z"
-          fill={h.color}
+          fill={color}
           stroke="#e6cf8c"
           strokeWidth="2"
         />
@@ -171,7 +174,7 @@ export function VectorPortrait({ h, className = "" }) {
       {seed % 6 === 1 && (
         <path
           d="M56 69Q52 30 99 30T145 69L161 77H56Z"
-          fill={h.color}
+          fill={color}
           stroke="#f5e7bc"
           strokeWidth="2"
         />
@@ -179,15 +182,15 @@ export function VectorPortrait({ h, className = "" }) {
       {seed % 6 === 2 && (
         <path
           d="M61 66 43 13 82 43M119 43 155 14 139 67"
-          fill={h.color}
-          stroke={h.hair}
+          fill={color}
+          stroke={hair}
           strokeWidth="5"
         />
       )}
       {seed % 6 === 3 && (
         <>
-          <path d="M65 86H136L129 107H73Z" fill={h.hair} />
-          <path d="M75 94H92M108 94H126" stroke={h.color} strokeWidth="5" />
+          <path d="M65 86H136L129 107H73Z" fill={hair} />
+          <path d="M75 94H92M108 94H126" stroke={color} strokeWidth="5" />
         </>
       )}
       {seed % 6 === 4 && (
@@ -204,7 +207,7 @@ export function VectorPortrait({ h, className = "" }) {
       {seed % 6 === 5 && (
         <path
           d="m52 64 51-63 48 63Z"
-          fill={h.color}
+          fill={color}
           stroke="#e6cf8c"
           strokeWidth="2"
         />
@@ -217,7 +220,7 @@ export function VectorPortrait({ h, className = "" }) {
         stroke="#f1d38a"
         strokeWidth="2"
       />
-      <text x="100" y="224" textAnchor="middle" fill={h.color} fontSize="26">
+      <text x="100" y="224" textAnchor="middle" fill={color} fontSize="26">
         {mark}
       </text>
       <path

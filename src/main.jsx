@@ -79,6 +79,7 @@ import {
 import "./style.css";
 import { isDispatched } from "./bounties.js";
 import { VectorPortrait, HeroAccents, CombatEffects, fighterPositions } from "./visuals.jsx";
+import { OWNERSHIP_FILTERS, filterHeroCollection, heroPortraitUrl } from "./collection.js";
 import { useGameHistory } from "./useGameHistory.js";
 import { battleModesUrl, bountyBoardUrl, shopForgeUrl } from "virtual:panel-urls";
 import { createPanelLoader } from "./panelLoader.js";
@@ -154,9 +155,6 @@ const GuildStore = lazyBattlePanel("GuildStore");
 const TowerPanel = lazyBattlePanel("TowerPanel");
 
 const HERO_PAGE_SIZE = 24;
-const heroSearchIndex = HEROES.map((h) => [
-  h, [h.name, h.title, h.element, h.role, h.universe, h.franchise, h.lore].join(" ").toLowerCase(),
-]);
 const enemySearchIndex = ENEMIES.map((h) => [
   h, [h.name, h.role, h.element, h.theme].join(" ").toLowerCase(),
 ]);
@@ -210,71 +208,11 @@ function Element({ name, size = 14 }) {
   const I = ICONS[name] || Leaf;
   return <I size={size} style={{ color: ELEMENTS[name] }} />;
 }
-function PortraitFallback({ h, className = "" }) {
-  const elementColor = ELEMENTS[h.element] || h.color || "#9fb7ad",
-    initials = h.name
-      .split(/\s+/)
-      .map((part) => part[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase();
-  return (
-    <svg
-      viewBox="0 0 200 260"
-      role="img"
-      aria-label={`${h.name} portrait placeholder`}
-      className={"portrait portrait-fallback " + className}
-    >
-      <rect width="200" height="260" fill="#13232b" />
-      <circle cx="100" cy="98" r="92" fill={elementColor} opacity=".1" />
-      <path
-        d="M100 18 171 51v78c0 54-31 94-71 113-40-19-71-59-71-113V51Z"
-        fill={elementColor}
-        opacity=".18"
-      />
-      <path
-        d="M100 30 160 58v70c0 47-27 82-60 99-33-17-60-52-60-99V58Z"
-        fill="none"
-        stroke={elementColor}
-        strokeWidth="4"
-        opacity=".8"
-      />
-      <path
-        d="M100 150 122 172 100 194 78 172Z"
-        fill={elementColor}
-        opacity=".32"
-      />
-      <text
-        x="100"
-        y="119"
-        textAnchor="middle"
-        fill="#f1e6cb"
-        fontSize="58"
-        fontWeight="700"
-        fontFamily="Georgia, serif"
-      >
-        {initials}
-      </text>
-      <text
-        x="100"
-        y="181"
-        textAnchor="middle"
-        fill={elementColor}
-        fontSize="22"
-        fontWeight="700"
-      >
-        {(h.element || "?")[0]}
-      </text>
-    </svg>
-  );
-}
 function Portrait({ h, className = "" }) {
-  const source = "/art/hero-" + h.art + ".webp",
+  const source = heroPortraitUrl(h),
     [failedSource, setFailedSource] = useState(null);
-  if (h.portraitSeed !== undefined)
+  if (!source || failedSource === source)
     return <VectorPortrait h={h} className={className} />;
-  if (failedSource === source)
-    return <PortraitFallback h={h} className={className} />;
   return (
     <img
       className={"portrait " + className}
@@ -826,6 +764,7 @@ function App() {
     [revealing, setRevealing] = useState(false),
     [toast, setToast] = useState(""),
     [filter, setFilter] = useState("All"),
+    [ownership, setOwnership] = useState("All"),
     [universe, setUniverse] = useState("All"),
     [summonUniverse, setSummonUniverse] = useState("Nintendo"),
     [heroQuery, setHeroQuery] = useState(""),
@@ -1052,15 +991,17 @@ function App() {
   }
   const collection = useMemo(() => {
     if (page !== "heroes" || filter === "Relics") return [];
-    const query = heroQuery.trim().toLowerCase();
-    const source = filter === "Enemies" ? enemySearchIndex : heroSearchIndex;
-    return source.flatMap(([h, text]) =>
-      text.includes(query) &&
-      (filter === "Enemies" ||
-        ((filter === "All" || h.role === filter) &&
-          (universe === "All" || h.universe === universe))) ? [h] : [],
-    );
-  }, [filter, heroQuery, universe, page]);
+    if (filter === "Enemies") {
+      const query = heroQuery.trim().toLowerCase();
+      return enemySearchIndex.flatMap(([h, text]) => (text.includes(query) ? [h] : []));
+    }
+    return filterHeroCollection(HEROES, save.heroes, {
+      role: filter,
+      universe,
+      ownership,
+      query: heroQuery,
+    });
+  }, [filter, heroQuery, universe, ownership, save.heroes, page]);
   const mode = ["campaign", "tower", "arena", "guild"].includes(page) ? page : null,
     battle = currentBattle?.mode === mode ? currentBattle : null,
     stage = stageInfo(save.stage),
@@ -1528,27 +1469,54 @@ function App() {
                     ))}
                   </div>
                   {!["Relics", "Enemies"].includes(filter) && (
-                    <label className="universe-filter">
-                      Universe
-                      <select
-                        aria-label="Filter by universe"
-                        value={universe}
-                        onChange={(e) => setUniverse(e.target.value)}
+                    <>
+                      <div
+                        className="filter-row ownership-filter"
+                        role="group"
+                        aria-label="Filter by ownership"
                       >
-                        <option value="All">
-                          All universes · {HEROES.length} heroes
-                        </option>
-                        {UNIVERSES.map((u) => (
-                          <option key={u} value={u}>
-                            {u} ·{" "}
-                            {universeCounts.get(u)}
+                        {OWNERSHIP_FILTERS.map((mode) => {
+                          const count =
+                            mode === "All"
+                              ? HEROES.length
+                              : mode === "Owned"
+                                ? owned.length
+                                : HEROES.length - owned.length;
+                          return (
+                            <button
+                              key={mode}
+                              type="button"
+                              className={ownership === mode ? "active" : ""}
+                              aria-pressed={ownership === mode}
+                              onClick={() => setOwnership(mode)}
+                            >
+                              {mode} ({count})
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <label className="universe-filter">
+                        Universe
+                        <select
+                          aria-label="Filter by universe"
+                          value={universe}
+                          onChange={(e) => setUniverse(e.target.value)}
+                        >
+                          <option value="All">
+                            All universes · {HEROES.length} heroes
                           </option>
-                        ))}
-                      </select>
-                      <small>
-                        Original parody characters, one very crowded Rift.
-                      </small>
-                    </label>
+                          {UNIVERSES.map((u) => (
+                            <option key={u} value={u}>
+                              {u} ·{" "}
+                              {universeCounts.get(u)}
+                            </option>
+                          ))}
+                        </select>
+                        <small>
+                          Original parody characters, one very crowded Rift.
+                        </small>
+                      </label>
+                    </>
                   )}
                   {filter === "Relics" ? (
                     <>
@@ -1658,7 +1626,7 @@ function App() {
                     </>
                   ) : (
                     <CollectionGrid
-                      key={JSON.stringify([filter, universe, heroQuery])}
+                      key={JSON.stringify([filter, universe, ownership, heroQuery])}
                       items={collection}
                       className="hero-grid"
                       renderCard={(h) => heroCard(h, !save.heroes[h.id])}
