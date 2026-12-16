@@ -95,3 +95,27 @@ test("formation power breakdown equals deployed battle stats including the eleme
   assert.equal(power.bonusAttack, power.atk * .15);
   assert.equal(power.total, Math.round(side.reduce((sum, u) => sum + combatPower(u.hp, u.atk), 0)));
 });
+
+test("auto-equip values the active bond only for deployed heroes", () => {
+  const s = freshSave();
+  s.squad = ["lyra", "flora", "oak"];
+  s.heroes.oak = { level: 1, stars: 1 };
+  s.heroes.lyra.equipment = { Weapon: "weapon", Armor: "armor", Helm: "epic", Boots: "boots" };
+  s.gear = [
+    ["weapon", "epic-weapon", 9],
+    ["armor", "rare-armor", 9],
+    ["epic", "epic-helm", 6],
+    ["mythic", "mythic-helm", 1],
+    ["boots", "celestial-boots", 9],
+  ].map(([uid, base, level]) => ({ uid, base, level }));
+  assert.equal(autoEquipBest(s, "lyra"), s);
+  const noBond = { ...s, squad: ["lyra", "flora"] };
+  assert.equal(autoEquipBest(noBond, "lyra").heroes.lyra.equipment.Helm, "mythic");
+  const reserve = {
+    ...s,
+    squad: ["flora", "oak", "shade"],
+    heroes: { ...s.heroes, shade: { level: 1, stars: 1 } },
+  };
+  assert.equal(squadPowerBreakdown(reserve).bond, "Grove");
+  assert.equal(autoEquipBest(reserve, "lyra").heroes.lyra.equipment.Helm, "mythic");
+});

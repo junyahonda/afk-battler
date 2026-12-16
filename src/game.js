@@ -451,6 +451,9 @@ export function setFormationSlot(s, slot, id = null) {
   trimFormation(squad);
   return squad.length ? { ...s, squad } : s;
 }
+const BOND_ATTACK_BONUS = 0.15;
+const activeBond = (s) => synergy(s).find(([, count]) => count >= 3)?.[0];
+
 export function autoEquipBest(s, id) {
   const h = heroById(id), o = s.heroes[id];
   if (!h || !o) return s;
@@ -466,10 +469,11 @@ export function autoEquipBest(s, id) {
   }
   const items = [...bestByBase.values()];
   const choices = GEAR_SLOTS.map((slot) => items.filter((item) => gearById(item.base).slot === slot));
+  const attackBonus = s.squad.includes(id) && activeBond(s) ? BOND_ATTACK_BONUS : 0;
   let best;
   const evaluate = (equipment, inventory) => {
     const { hp, atk } = stats(h, { ...o, equipment }, inventory);
-    return combatPower(hp, atk);
+    return combatPower(hp, atk + atk * attackBonus);
   };
   let score = evaluate(o.equipment, s.gear);
   const equipment = {};
@@ -501,8 +505,8 @@ export function squadPowerBreakdown(s) {
     hp += st.hp;
     atk += st.atk;
   }
-  const bond = synergy(s).find(([, count]) => count >= 3)?.[0];
-  const bonusAttack = bond ? atk * 0.15 : 0;
+  const bond = activeBond(s);
+  const bonusAttack = bond ? atk * BOND_ATTACK_BONUS : 0;
   return { hp, atk, bond, bonusAttack, total: Math.round(combatPower(hp, atk + bonusAttack)) };
 }
 export function squadPower(s) {
@@ -749,7 +753,7 @@ export function makeBattle(s, mode = "campaign", defend = false, bossId = null) 
   const squad = mode === "arena" && defend
     ? s.arena.defense.map((id) => id && !isDispatched(s, id) ? id : null)
     : s.squad;
-  const bonus = synergy({ ...s, squad }).some(([, n]) => n >= 3) ? 1.15 : 1;
+  const bonus = activeBond({ ...s, squad }) ? 1 + BOND_ATTACK_BONUS : 1;
   const allies = squad.map((id, i) => {
     if (!id) return null;
     const h = heroById(id),
