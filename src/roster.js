@@ -1,6 +1,7 @@
 import { EXTRA_ENEMIES } from "./multiverse.js";
 import { WAVE3_ENEMIES } from "./wave3.js";
 import { WAVE4_ENEMIES } from "./wave4.js";
+import { WAVE5_ENEMIES } from "./wave5.js";
 // Original, affectionate genre parodies — the Rift brings every kind of hero together.
 const cast = [
   [
@@ -719,7 +720,7 @@ export const ENEMIES = [
     signature: ["poison", "burn", "slow", "drain", "stun", "focus"][i % 6],
     boss: i >= 20,
   }))
-  .concat(EXTRA_ENEMIES, WAVE3_ENEMIES, WAVE4_ENEMIES);
+  .concat(EXTRA_ENEMIES, WAVE3_ENEMIES, WAVE4_ENEMIES, WAVE5_ENEMIES);
 export const RELICS = [
   {
     id: "dawnblade",

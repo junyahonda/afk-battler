@@ -59,7 +59,7 @@ test("v1 migration preserves progress, recruits and relics and grants the worksh
   old.heroes.aurel.level = 24;
   old.heroes.aurel.relic = "dawnblade";
   const migrated = cleanSave(old, 1000);
-  assert.equal(migrated.version, 4);
+  assert.equal(migrated.version, 5);
   assert.equal(migrated.stage, 28);
   assert.equal(migrated.gold, 8765);
   assert.equal(migrated.dust, 777);
@@ -336,7 +336,7 @@ test("v2 migration preserves armory and progress, and v4 rejects invalid bounty 
   const s = equipGear(freshSave(1000), "aurel", "Weapon", "starter-0");
   const { bounties, starStones, bountySeals, ...old } = s;
   const migrated = cleanSave({ ...old, version: 2, cleared: 82 }, 1000);
-  assert.equal(migrated.version, 4);
+  assert.equal(migrated.version, 5);
   assert.equal(migrated.stage, 83);
   assert.equal(migrated.starStones, 0);
   assert.equal(migrated.bountySeals, 0);

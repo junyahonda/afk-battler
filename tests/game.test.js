@@ -23,11 +23,11 @@ import {
   forgeRelic,
   synergy,
 } from "../src/game.js";
-test("308 unique complete heroes, 112 unique enemies and 12 relics", () => {
-  assert.equal(HEROES.length, 308);
-  assert.equal(new Set(HEROES.map((h) => h.id)).size, 308);
-  assert.equal(ENEMIES.length, 112);
-  assert.equal(new Set(ENEMIES.map((e) => e.id)).size, 112);
+test("405 unique complete heroes, 148 unique enemies and 12 relics", () => {
+  assert.equal(HEROES.length, 405);
+  assert.equal(new Set(HEROES.map((h) => h.id)).size, 405);
+  assert.equal(ENEMIES.length, 148);
+  assert.equal(new Set(ENEMIES.map((e) => e.id)).size, 148);
   assert.equal(RELICS.length, 12);
   for (const h of HEROES) {
     assert.ok(h.hp > 0 && h.atk > 0 && h.skill && h.role && h.element);

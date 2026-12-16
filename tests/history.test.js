@@ -124,14 +124,14 @@ test("Battle modes and Arena sections push synchronously from a fresh tab and re
   const app = appHistory();
   let length = 1;
   assert.equal(app.history.length, length);
-  for (const page of ["tower", "arena", "arena-defense", "arena-shop"]) {
+  for (const page of ["tower", "arena", "arena-defense", "arena-shop", "guild", "guild-store"]) {
     assert.equal(app.navigate({ page }), true);
     assert.equal(app.history.length, ++length);
     assert.equal(app.history.state.everdawn.page, page);
     app.render({ page });
     assert.equal(app.history.length, length);
   }
-  for (const page of ["arena-defense", "arena", "tower", "campaign"])
+  for (const page of ["guild", "arena-shop", "arena-defense", "arena", "tower", "campaign"])
     assert.equal(app.back().page, page);
 });
 test("fresh-tab Bounty Board pushes synchronously and Forge selections restore with Back", () => {

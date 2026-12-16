@@ -4531,3 +4531,150 @@ main {
     display: none;
   }
 }
+.guild-boss-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.guild-boss-pills .active-boss {
+  background: #e5cc91;
+  border-color: #e5cc91;
+  color: #19271f;
+  font-weight: 700;
+}
+.guild-damage-bar {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(16, 30, 24, 0.88);
+  border: 1px solid #d5ba7d;
+  color: #fff2cf;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.guild-damage-bar strong {
+  color: #f8d99c;
+  font-size: 13px;
+}
+.chest-reached {
+  border-color: #d7be80;
+}
+.sig-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid currentColor;
+  z-index: 2;
+}
+.sig-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid #6b806c;
+  background: #23382e;
+  color: #e2ebd9;
+}
+.sig-t1 {
+  background: #2b3f34;
+  color: #f4e2b1;
+  border-color: #d6ba78;
+}
+.sig-t2 {
+  background: #3d331d;
+  color: #ffe6a3;
+  border-color: #f3c868;
+}
+.sig-t3 {
+  background: #3b2447;
+  color: #f4d9ff;
+  border-color: #d294f7;
+}
+.sig-t4 {
+  background: #1d3c47;
+  color: #d9fbff;
+  border-color: #7ee3f5;
+}
+.sig-relic-panel {
+  margin: 12px 0;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #657965;
+  background: #162a21;
+  color: #d6e4d2;
+}
+.sig-relic-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sig-relic-head h3 {
+  margin: 2px 0 0;
+  font-size: 16px;
+  color: #fff2cf;
+}
+.sig-relic-stats {
+  margin: 8px 0;
+  font-size: 13px;
+  color: #e4edd9;
+}
+.sig-milestones {
+  list-style: none;
+  margin: 8px 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.sig-milestones li {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid #3c5345;
+  background: #1d3128;
+  font-size: 12px;
+  color: #c2d2be;
+}
+.sig-milestones li.unlocked {
+  border-color: #d8be7d;
+  background: #273c2e;
+  color: #fff1cc;
+}
+.sig-milestones li strong {
+  color: #f6d992;
+}
+.sig-upgrade-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #d5ba7d;
+  background: #253d31;
+  color: #fff2d3;
+  font-weight: 600;
+}
+.sig-upgrade-btn:disabled {
+  background: #243328;
+  border-color: #546657;
+  color: #bfcab9;
+  opacity: 1;
+}
+.fighter.sig-aura-t1 svg {
+  filter: drop-shadow(0 0 6px rgba(232, 203, 126, 0.55));
+}
+.fighter.sig-aura-t2 svg {
+  filter: drop-shadow(0 0 9px rgba(247, 206, 98, 0.8));
+}
+.fighter.sig-aura-t3 svg {
+  filter: drop-shadow(0 0 11px rgba(210, 148, 247, 0.85));
+}
+.fighter.sig-aura-t4 svg {
+  filter: drop-shadow(0 0 14px rgba(126, 227, 245, 0.95));
+}

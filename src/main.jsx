@@ -83,9 +83,36 @@ import { isDispatched } from "./bounties.js";
 import { VectorPortrait, HeroAccents, CombatEffects } from "./visuals.jsx";
 import { useGameHistory } from "./useGameHistory.js";
 import {
-  ArenaDefense, ArenaPanel, ArenaShop, BattleModeNav, TowerPanel, isBattlePage, rewardSummary,
+  ArenaDefense,
+  ArenaPanel,
+  ArenaShop,
+  BattleModeNav,
+  GuildBossPanel,
+  GuildStore,
+  TowerPanel,
+  isBattlePage,
+  rewardSummary,
 } from "./BattleModes.jsx";
-import { arenaMatchRewards, settleArena, settleTower, towerRewards } from "./modes.js";
+import {
+  GUILD_CHESTS,
+  arenaMatchRewards,
+  guildBossForDay,
+  guildChestProgress,
+  settleArena,
+  settleGuildBoss,
+  settleTower,
+  towerRewards,
+} from "./modes.js";
+import {
+  MAX_SIG_RELIC,
+  SIG_MILESTONES,
+  canUpgradeSigRelic,
+  sigRelicBonus,
+  sigRelicCost,
+  sigRelicTier,
+  signatureRelicInfo,
+  upgradeSigRelic,
+} from "./relics.js";
 
 const ICONS = { Grove: Leaf, Flame, Tide: Droplets, Void: Moon, Light: Sun };
 function Element({ name, size = 14 }) {
@@ -425,6 +452,7 @@ function App() {
     [heroQuery, setHeroQuery] = useState(""),
     [slot, setSlot] = useState(null),
     [offlineReport, setOfflineReport] = useState(boot.current),
+    [guildBossId, setGuildBossId] = useState(() => guildBossForDay().id),
     [help, setHelp] = useState(false),
     [storageError, setStorageError] = useState(false);
   const route = { page, modal, help, slot, selectedId: selected?.id || null, forgeTab, forgeTier };
@@ -551,9 +579,11 @@ function App() {
       setSave((s) => settleArena(s, currentBattle));
     else if (currentBattle.mode === "tower")
       setSave((s) => settleTower(s, currentBattle));
+    else if (currentBattle.mode === "guild")
+      setSave((s) => settleGuildBoss(s, currentBattle));
     else if (currentBattle.result === "victory")
       setSave((s) => victory(s, currentBattle.stage));
-    if (currentBattle.result === "victory") {
+    if (currentBattle.result === "victory" || currentBattle.result === "complete") {
       chime(true);
     }
   }, [currentBattle?.result]);
@@ -593,8 +623,8 @@ function App() {
       });
     } catch {}
   }
-  function startBattle(mode = "campaign", defend = false) {
-    const next = makeBattle(sr.current, mode, defend);
+  function startBattle(mode = "campaign", defend = false, bossId = null) {
+    const next = makeBattle(sr.current, mode, defend, bossId ?? guildBossId);
     if (!next) return;
     rewarded.current = false;
     manual.current = null;
@@ -636,7 +666,7 @@ function App() {
     }
     go({ modal: "hero", selectedId: h.id });
   }
-  const mode = ["campaign", "tower", "arena"].includes(page) ? page : null,
+  const mode = ["campaign", "tower", "arena", "guild"].includes(page) ? page : null,
     battle = currentBattle?.mode === mode ? currentBattle : null,
     stage = stageInfo(save.stage),
     squadCount = save.squad.filter(Boolean).length,
@@ -644,7 +674,7 @@ function App() {
     power = squadPower(save),
     owned = HEROES.filter((h) => save.heroes[h.id]),
     earned = loot(save),
-    activeBattle = battle || (mode ? makeBattle(save, mode) : null),
+    activeBattle = battle || (mode ? makeBattle(save, mode, false, guildBossId) : null),
     activeCombatants = currentBattle && !currentBattle.result
       ? currentBattle.units.filter((u) => u.side === "ally").map((u) => u.id)
       : null,
@@ -657,6 +687,8 @@ function App() {
       arena: ["AFK Arena", "Take on the parody PvP ladder, from Bronze to Legend."],
       "arena-defense": ["AFK Arena", "Prepare your defense squad for the ladder."],
       "arena-shop": ["AFK Arena", "Spend the Arena Tokens you earn on the ladder."],
+      guild: ["Guild Boss", "90-second timed damage-race hunts for escalating reward chests."],
+      "guild-store": ["Guild Store", "Spend Guild Coins on Wave 5 heroes, Signature Relic materials, and endgame gear."],
     }[page];
   const nav = [
     ["campaign", Swords, "Battle"],
@@ -691,6 +723,14 @@ function App() {
         </span>
         {!locked && (
           <span className="level-tag">Lv. {save.heroes[h.id]?.level}</span>
+        )}
+        {!locked && save.heroes[h.id]?.sigRelic !== undefined && save.heroes[h.id]?.sigRelic !== null && (
+          <span
+            className={"sig-badge sig-t" + sigRelicTier(save.heroes[h.id].sigRelic)}
+            title={"Signature Relic +" + save.heroes[h.id].sigRelic}
+          >
+            +{save.heroes[h.id].sigRelic}
+          </span>
         )}
         {locked && <Lock className="lock-icon" size={22} />}
         <span className="rarity-tag">{h.rarity}</span>
@@ -881,6 +921,18 @@ function App() {
               )}
               {page === "arena-defense" && <ArenaDefense save={save} update={setSave} owned={owned} isBusy={isBusy} />}
               {page === "arena-shop" && <ArenaShop save={save} update={setSave} Portrait={Portrait} notify={notify} />}
+              {page === "guild" && (
+                <GuildBossPanel
+                  save={save}
+                  update={setSave}
+                  selectedBossId={guildBossId}
+                  onSelectBoss={setGuildBossId}
+                  isBusy={isBusy}
+                />
+              )}
+              {page === "guild-store" && (
+                <GuildStore save={save} update={setSave} Portrait={Portrait} notify={notify} />
+              )}
               {page === "campaign" && campaignComplete && (
                 <section className="forge-banner">
                   <div>
@@ -961,11 +1013,28 @@ function App() {
                         <span className="live-dot" />
                         {fightStage?.name || activeBattle.name}
                         <small>
-                          {fightStage ? `STAGE ${fightStage.label}` : mode === "tower"
-                            ? `FLOOR ${activeBattle.floor}` : `${activeBattle.tier} · ${activeBattle.defend ? "DEFENSE" : "LADDER"}`}
+                          {fightStage
+                            ? `STAGE ${fightStage.label}`
+                            : mode === "tower"
+                              ? `FLOOR ${activeBattle.floor}`
+                              : mode === "guild"
+                                ? "GUILD HUNT · 90s DAMAGE RACE"
+                                : `${activeBattle.tier} · ${activeBattle.defend ? "DEFENSE" : "LADDER"}`}
                           {(fightStage?.boss || activeBattle.boss) ? " · BOSS" : ""}
                         </small>
                       </div>
+                      {mode === "guild" && (() => {
+                        const gp = guildChestProgress(activeBattle.damageDealt || 0, activeBattle.bossId);
+                        return (
+                          <div className="guild-damage-bar" aria-live="polite">
+                            <strong>{fmt(activeBattle.damageDealt || 0)} DMG</strong>
+                            <span>
+                              {gp.count}/{GUILD_CHESTS.length} chests
+                              {gp.nextChest ? ` · Next: ${fmt(gp.nextChest.damage)}` : " · MAX"}
+                            </span>
+                          </div>
+                        );
+                      })()}
                       <div className="battle-clock">
                         <Hourglass size={13} />
                         {Math.max(0, 90 - Math.floor(activeBattle.elapsed))}s
@@ -1010,7 +1079,10 @@ function App() {
                               " " +
                               u.pose +
                               (u.hp <= 0 ? " fallen" : "") +
-                              (u.boss ? " boss" : "")
+                              (u.boss ? " boss" : "") +
+                              (u.side === "ally" && sigRelicTier(u.sigRelic) > 0
+                                ? " sig-aura-t" + sigRelicTier(u.sigRelic)
+                                : "")
                             }
                             style={{
                               left: x + "%",
@@ -1031,7 +1103,12 @@ function App() {
                               </div>
                             </div>
                             <FighterArt u={u} />
-                            <span className="unit-name">{u.name}</span>
+                            <span className="unit-name">
+                              {u.name}
+                              {u.side === "ally" && u.sigRelic !== null && u.sigRelic !== undefined
+                                ? ` +${u.sigRelic}`
+                                : ""}
+                            </span>
                             {activeBattle.events
                               .filter((e) => e.unit === u.id && e.type !== "fx")
                               .map((e) => (
@@ -1051,16 +1128,30 @@ function App() {
                       <div className={"battle-result " + battle.result}>
                         <Trophy size={28} />
                         <h3>
-                          {battle.result === "victory"
-                            ? "VICTORY"
-                            : "REGROUP & RISE"}
+                          {battle.result === "complete"
+                            ? "HUNT COMPLETE"
+                            : battle.result === "victory"
+                              ? "VICTORY"
+                              : "REGROUP & RISE"}
                         </h3>
                         <p role="status">
-                          {battle.result === "victory"
-                            ? mode === "tower" ? `Floor ${battle.floor} cleared.` : mode === "arena"
-                              ? "Ladder match won." : "Another step toward the dawn."
-                            : "Level up your heroes and try again."}
+                          {battle.result === "complete"
+                            ? `Dealt ${fmt(battle.damageDealt || 0)} damage (${guildChestProgress(battle.damageDealt || 0, battle.bossId).count}/${GUILD_CHESTS.length} chests).`
+                            : battle.result === "victory"
+                              ? mode === "tower"
+                                ? `Floor ${battle.floor} cleared.`
+                                : mode === "arena"
+                                  ? "Ladder match won."
+                                  : "Another step toward the dawn."
+                              : "Level up your heroes and try again."}
                         </p>
+                        {mode === "guild" && battle.result === "complete" && (
+                          <span className="relic-drop">
+                            {battle.rewardedAttempt
+                              ? rewardSummary(guildChestProgress(battle.damageDealt || 0, battle.bossId).rewards) || "Practice run recorded"
+                              : "Daily chests claimed · Personal best updated"}
+                          </span>
+                        )}
                         {mode === "arena" && (
                           <span className="relic-drop">
                             {rewardSummary(arenaMatchRewards(battle.rating, battle.result === "victory")) || "Rating unchanged"}
@@ -1180,9 +1271,11 @@ function App() {
                           ? "Resume battle"
                           : mode === "arena"
                             ? "Find match"
-                            : battle?.result === "defeat"
-                              ? "Try again"
-                              : mode === "tower" ? "Climb floor" : "Begin battle"}
+                            : mode === "guild"
+                              ? "Start boss hunt"
+                              : battle?.result === "defeat"
+                                ? "Try again"
+                                : mode === "tower" ? "Climb floor" : "Begin battle"}
                       <ChevronRight size={16} />
                     </button>
                   </div>
@@ -1223,6 +1316,9 @@ function App() {
                           <strong>{h.name}</strong>
                           <small>
                             Lv. {save.heroes[id].level} <span>{h.role}</span>
+                            {save.heroes[id].sigRelic !== undefined && save.heroes[id].sigRelic !== null
+                              ? ` · +${save.heroes[id].sigRelic}`
+                              : ""}
                           </small>
                           <div className="mini-energy">
                             <i style={{ width: (u?.energy || 0) + "%" }} />
@@ -2095,6 +2191,75 @@ function App() {
                         ))}
                       </select>
                     </label>
+                    {(() => {
+                      const sigInfo = signatureRelicInfo(h),
+                        sigLevel = o.sigRelic ?? null,
+                        sigStat = sigRelicBonus(sigLevel),
+                        sigCost = sigRelicCost(sigLevel),
+                        sigReady = isOwned && canUpgradeSigRelic(save, h.id);
+                      return (
+                        <section className="sig-relic-panel" aria-label="Signature Relic">
+                          <div className="sig-relic-head">
+                            <div>
+                              <span className="eyebrow">Signature Relic</span>
+                              <h3>{sigInfo.name}</h3>
+                            </div>
+                            <span
+                              className={
+                                "sig-pill sig-t" + sigRelicTier(sigLevel)
+                              }
+                            >
+                              {sigLevel === null
+                                ? "Locked"
+                                : `+${sigLevel} / +${MAX_SIG_RELIC}`}
+                            </span>
+                          </div>
+                          <p className="sig-relic-stats">
+                            {sigLevel === null
+                              ? "Unlock to gain +4% HP & ATK and milestone battle passives."
+                              : `Active bonus: +${Math.round(sigStat.hp * 100)}% HP & ATK`}
+                          </p>
+                          <ul className="sig-milestones">
+                            {SIG_MILESTONES.map((m) => {
+                              const active = sigLevel !== null && sigLevel >= m.level;
+                              return (
+                                <li
+                                  key={m.level}
+                                  className={active ? "unlocked" : ""}
+                                >
+                                  <strong>
+                                    +{m.level} {m.name}
+                                  </strong>{" "}
+                                  <span>{m.desc}</span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                          <button
+                            type="button"
+                            className="secondary-button sig-upgrade-btn"
+                            disabled={!sigReady}
+                            onClick={() => {
+                              setSave((s) => upgradeSigRelic(s, h.id));
+                              chime(true);
+                              notify(
+                                sigLevel === null
+                                  ? `${sigInfo.name} unlocked (+0)!`
+                                  : `${sigInfo.name} upgraded to +${sigLevel + 1}!`,
+                              );
+                            }}
+                          >
+                            {sigLevel === MAX_SIG_RELIC
+                              ? "Signature Relic maxed (+30)"
+                              : !isOwned
+                                ? "Recruit hero to unlock"
+                                : sigLevel === null
+                                  ? `Unlock (+0) · ${sigCost.emblems} Emblems · ${sigCost.dust} Dust`
+                                  : `Upgrade (+${sigLevel + 1}) · ${sigCost.emblems} Emblems · ${sigCost.dust} Dust${sigCost.guildCoins ? ` · ${sigCost.guildCoins} Guild Coins` : ""}`}
+                          </button>
+                        </section>
+                      );
+                    })()}
                     <h3 className="equipment-heading">Hero equipment</h3>
                     <EquipmentPicker
                       save={save}
