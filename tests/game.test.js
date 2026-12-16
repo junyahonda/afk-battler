@@ -1,11 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   HEROES,
   ENEMIES,
   RELICS,
+  SAVE_KEY,
   freshSave,
   cleanSave,
+  heroById,
+  loadSave,
   sameProgress,
   summon,
   levelUp,
@@ -34,6 +38,41 @@ test("405 unique complete heroes, 148 unique enemies and 12 relics", () => {
     assert.ok(Number.isInteger(h.art) || Number.isInteger(h.portraitSeed));
     assert.ok(h.universe && h.effect && h.basic);
   }
+});
+test("hero and enemy display names are unique and do not reuse retired pun names", () => {
+  const normalize = (name) => name.toLowerCase();
+  const retiredNames = new Set(
+    JSON.parse(readFileSync(new URL("./old-pun-names.json", import.meta.url), "utf8")).map(normalize),
+  );
+  const names = new Set();
+  for (const { id, name } of [...HEROES, ...ENEMIES]) {
+    const key = normalize(name);
+    assert.ok(!names.has(key), `Duplicate display name: ${name} (${id})`);
+    assert.ok(!retiredNames.has(key), `Retired display name: ${name} (${id})`);
+    names.add(key);
+  }
+});
+test("a save with the original hero and guild boss IDs resolves the new names", () => {
+  const now = 5000;
+  const owned = { level: 25, stars: 3, copies: 4 };
+  const progress = {
+    version: 5,
+    heroes: { plumbo: owned },
+    squad: ["plumbo"],
+    arena: { defense: ["plumbo"] },
+    guild: { best: { "wrizz-warden": 12345 } },
+  };
+  const storage = new Map([[SAVE_KEY, JSON.stringify(progress)]]);
+  const save = loadSave({ getItem: (key) => storage.get(key) ?? null }, now);
+  assert.deepEqual(save.squad, progress.squad);
+  assert.deepEqual(save.arena.defense, progress.arena.defense);
+  assert.deepEqual(save.heroes.plumbo, { ...owned, equipment: {} });
+  assert.deepEqual(save.guild.best, progress.guild.best);
+  assert.equal(heroById("plumbo").name, "Odran Ironwell");
+  const battle = makeBattle(save, "guild", false, "wrizz-warden");
+  assert.equal(battle.bossId, "wrizz-warden");
+  assert.equal(battle.name, "Varkhast the Vaultkeeper");
+  assert.equal(battle.units.find((unit) => unit.enemyId === "wrizz-warden").name, battle.name);
 });
 test("presence heartbeats do not change progress but currency and recruits do", () => {
   const s = freshSave();

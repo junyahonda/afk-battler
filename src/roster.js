@@ -6,7 +6,7 @@ import { WAVE5_ENEMIES } from "./wave5.js";
 const cast = [
   [
     "plumbo",
-    "Plumbo",
+    "Odran Ironwell",
     "The Pipe Dream",
     "Tank",
     "Tide",
@@ -17,7 +17,7 @@ const cast = [
   ],
   [
     "zappit",
-    "Zappit",
+    "Lumenfox",
     "Pocket Thunder",
     "Mage",
     "Light",
@@ -39,7 +39,7 @@ const cast = [
   ],
   [
     "shellzen",
-    "Shellzen",
+    "Sular of the Reeds",
     "Master of the Half-Shell",
     "Tank",
     "Tide",
@@ -50,7 +50,7 @@ const cast = [
   ],
   [
     "shrooma",
-    "Shrooma",
+    "Mora Sporehealer",
     "The Spore Guard",
     "Support",
     "Grove",
@@ -61,7 +61,7 @@ const cast = [
   ],
   [
     "peony",
-    "Princess Peony",
+    "Princess Elowen",
     "Royal Tech Support",
     "Support",
     "Light",
@@ -116,7 +116,7 @@ const cast = [
   ],
   [
     "grimm",
-    "Grimm Silver",
+    "Darian Greyfen",
     "The Contractually Obliged",
     "Assassin",
     "Void",
@@ -138,7 +138,7 @@ const cast = [
   ],
   [
     "baldric",
-    "Baldric",
+    "Dalen Sunstrike",
     "One More Push-Up",
     "Assassin",
     "Light",
@@ -182,7 +182,7 @@ const cast = [
   ],
   [
     "mossoro",
-    "Mossoro",
+    "Kesren of the Three Blades",
     "Three Blades, No Compass",
     "Assassin",
     "Grove",
@@ -204,7 +204,7 @@ const cast = [
   ],
   [
     "panterra",
-    "Panterra",
+    "Nysera Duskmantle",
     "The Velvet Regent",
     "Assassin",
     "Void",
@@ -215,7 +215,7 @@ const cast = [
   ],
   [
     "captain",
-    "Captain Almost",
+    "Captain Isolde Venn",
     "The First-ish Avenger",
     "Tank",
     "Light",
@@ -226,7 +226,7 @@ const cast = [
   ],
   [
     "brassman",
-    "Brass Baron",
+    "Aldren Brassward",
     "The Self-Made Suit",
     "Ranger",
     "Flame",
@@ -248,7 +248,7 @@ const cast = [
   ],
   [
     "lokum",
-    "Lokum",
+    "Veyric of the Veil",
     "The Fine Print",
     "Mage",
     "Void",
@@ -259,7 +259,7 @@ const cast = [
   ],
   [
     "thundra",
-    "Thundra",
+    "Maera Stormhand",
     "The Forecast",
     "Tank",
     "Light",
@@ -270,7 +270,7 @@ const cast = [
   ],
   [
     "raven",
-    "The Ravenant",
+    "Corvin Nightwatch",
     "The Night Shift",
     "Assassin",
     "Void",
@@ -281,7 +281,7 @@ const cast = [
   ],
   [
     "supernova",
-    "Super Solara",
+    "Ilyan Sunward",
     "The Daily Planetary",
     "Tank",
     "Light",
@@ -292,7 +292,7 @@ const cast = [
   ],
   [
     "jester",
-    "Jest Right",
+    "Vesper of the Painted Court",
     "The Laughing Matter",
     "Mage",
     "Void",
@@ -303,7 +303,7 @@ const cast = [
   ],
   [
     "aquill",
-    "Aquill",
+    "Neris Deepcrown",
     "The Fish Whisperer",
     "Support",
     "Tide",
@@ -314,7 +314,7 @@ const cast = [
   ],
   [
     "highnoon",
-    "Noon McGraw",
+    "Marshal Dain Flint",
     "The Last Appointment",
     "Ranger",
     "Flame",
@@ -336,7 +336,7 @@ const cast = [
   ],
   [
     "profape",
-    "Professor Oohk",
+    "Professor Orvek",
     "The Lunar Thesis",
     "Tank",
     "Tide",
@@ -347,7 +347,7 @@ const cast = [
   ],
   [
     "velvet",
-    "Velvet Widow",
+    "Selka Nightarrow",
     "The Long Goodbye",
     "Ranger",
     "Void",
@@ -358,7 +358,7 @@ const cast = [
   ],
   [
     "genleaf",
-    "Genleaf",
+    "Tavren Willowsteel",
     "The Cyber Bonsai",
     "Assassin",
     "Grove",
@@ -369,7 +369,7 @@ const cast = [
   ],
   [
     "astra",
-    "Astra Nomical",
+    "Sereth of the Outer Sky",
     "The Space Between",
     "Mage",
     "Void",
@@ -380,7 +380,7 @@ const cast = [
   ],
   [
     "webster",
-    "Webster",
+    "Iven Silkstrand",
     "Your Friendly Local Courier",
     "Ranger",
     "Grove",
@@ -391,7 +391,7 @@ const cast = [
   ],
   [
     "veteran",
-    "Sergeant Sixty",
+    "Sergeant Hale Torr",
     "Still Got It",
     "Ranger",
     "Tide",
@@ -402,7 +402,7 @@ const cast = [
   ],
   [
     "lebronze",
-    "LeBronze",
+    "Darro Brightcourt",
     "The Court King",
     "Tank",
     "Light",
@@ -413,7 +413,7 @@ const cast = [
   ],
   [
     "goalia",
-    "Goalia",
+    "Vessa Greenfield",
     "The Golden Boot",
     "Assassin",
     "Grove",
@@ -424,7 +424,7 @@ const cast = [
   ],
   [
     "uspark",
-    "U. Spark",
+    "Ivar Brightstride",
     "The Finish Line",
     "Assassin",
     "Light",
@@ -435,7 +435,7 @@ const cast = [
   ],
   [
     "serenna",
-    "Serenna",
+    "Maris Seacourt",
     "Queen of the Court",
     "Ranger",
     "Tide",
@@ -446,7 +446,7 @@ const cast = [
   ],
   [
     "elplex",
-    "El Suplex",
+    "Bren the Mauler",
     "The Main Event",
     "Tank",
     "Void",
@@ -457,7 +457,7 @@ const cast = [
   ],
   [
     "homerun",
-    "Homer Rune",
+    "Halden Longbat",
     "The Grand Slambard",
     "Ranger",
     "Grove",
@@ -468,7 +468,7 @@ const cast = [
   ],
   [
     "aria",
-    "Aria Grandeur",
+    "Elira Goldvoice",
     "The High Note",
     "Support",
     "Light",
@@ -490,7 +490,7 @@ const cast = [
   ],
   [
     "bobmoss",
-    "Bob Moss",
+    "Oren Greenbrush",
     "Happy Little Accidents",
     "Support",
     "Grove",
@@ -501,7 +501,7 @@ const cast = [
   ],
   [
     "rickle",
-    "Rickle",
+    "Varric Tidemark",
     "Questionable Science",
     "Mage",
     "Tide",
@@ -523,7 +523,7 @@ const cast = [
   ],
   [
     "groove",
-    "DJ Groovio",
+    "Tallis Verdant Chord",
     "The Drop",
     "Support",
     "Grove",
@@ -629,7 +629,7 @@ export const ENEMIES = [
   ["slime", "Jelly Jinx", "Mage", "Tide", "Jellyquake", "#7dc3b6", "orb"],
   [
     "pumpkin",
-    "Gourd Guard",
+    "Harvest Guardian",
     "Tank",
     "Flame",
     "Harvest Slam",
