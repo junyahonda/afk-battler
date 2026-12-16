@@ -1,4 +1,4 @@
-import React, { Component, lazy, memo, Suspense, useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import React, { Component, memo, Suspense, useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Swords,
@@ -81,7 +81,7 @@ import { isDispatched } from "./bounties.js";
 import { VectorPortrait, HeroAccents, CombatEffects, fighterPositions } from "./visuals.jsx";
 import { useGameHistory } from "./useGameHistory.js";
 import { battleModesUrl, bountyBoardUrl, shopForgeUrl } from "virtual:panel-urls";
-import { loadPanel } from "./panelLoader.js";
+import { createPanelLoader } from "./panelLoader.js";
 import { COMBAT_STEP, createCombatClock, createCombatStore } from "./combatClock.js";
 import { BattleModeNav, isBattlePage, rewardSummary } from "./BattleModeNav.jsx";
 import {
@@ -123,13 +123,13 @@ class PanelBoundary extends Component {
 }
 
 function deferredPanel(url, name = "default") {
-  const createPanel = (retry) => lazy(() => loadPanel(url, name, retry));
-  const InitialPanel = createPanel(false);
+  const panels = createPanelLoader(url, name);
   return function DeferredPanel(props) {
     const [attempt, setAttempt] = useState(0);
-    const [Panel, setPanel] = useState(() => InitialPanel);
+    const [Panel, setPanel] = useState(() => panels.current);
     function retry() {
-      setPanel(() => createPanel(true));
+      const nextPanel = panels.retry();
+      setPanel(() => nextPanel);
       setAttempt((value) => value + 1);
     }
     return (
