@@ -4,7 +4,7 @@ const casts = [
     [
       [
         "lantern-link",
-        "Warden Alden Thorne",
+        "Hylian Shieldbearer",
         "Tank",
         "Grove",
         "shield",
@@ -15,7 +15,7 @@ const casts = [
       ],
       [
         "galaxy-suit",
-        "Pilot Seren Korr",
+        "Power Suit Hunter",
         "Ranger",
         "Flame",
         "beam",
@@ -26,7 +26,7 @@ const casts = [
       ],
       [
         "vacuum-star",
-        "Pella Starbloom",
+        "Warp Star Rider",
         "Support",
         "Light",
         "bloom",
@@ -42,7 +42,7 @@ const casts = [
     [
       [
         "crown-peach",
-        "Princess Aurelia Venn",
+        "Parasol Princess",
         "Support",
         "Light",
         "pulse",
@@ -53,7 +53,7 @@ const casts = [
       ],
       [
         "green-plume",
-        "Varen Wraithlight",
+        "Ghost Vacuum",
         "Mage",
         "Void",
         "chain",
@@ -64,7 +64,7 @@ const casts = [
       ],
       [
         "turnip-road",
-        "Forager Merren",
+        "Mushroom Racer",
         "Ranger",
         "Grove",
         "projectile",
@@ -80,7 +80,7 @@ const casts = [
     [
       [
         "sleepy-boulder",
-        "Gorun Stoneback",
+        "Sleeping Giant",
         "Tank",
         "Grove",
         "slam",
@@ -91,7 +91,7 @@ const casts = [
       ],
       [
         "sprout-bulb",
-        "Letha Seedward",
+        "Bulb Lizard",
         "Support",
         "Grove",
         "bloom",
@@ -102,7 +102,7 @@ const casts = [
       ],
       [
         "echo-jolt",
-        "Stormtail",
+        "Electric Cheeks",
         "Ranger",
         "Light",
         "chain",
@@ -118,7 +118,7 @@ const casts = [
     [
       [
         "dial-teen",
-        "Berrin Formweaver",
+        "Alien Watch",
         "Mage",
         "Light",
         "orbit",
@@ -129,7 +129,7 @@ const casts = [
       ],
       [
         "candy-crown",
-        "Queen Delara",
+        "Candy Scientist",
         "Support",
         "Tide",
         "bloom",
@@ -140,7 +140,7 @@ const casts = [
       ],
       [
         "coffee-gumball",
-        "Kazren Bluepaw",
+        "Blue Schoolcat",
         "Assassin",
         "Tide",
         "dash",
@@ -156,7 +156,7 @@ const casts = [
     [
       [
         "moonstrider",
-        "Tovin Moonreed",
+        "Coin Peddler",
         "Support",
         "Grove",
         "pulse",
@@ -167,7 +167,7 @@ const casts = [
       ],
       [
         "shade-dancer",
-        "Nereth Shadewake",
+        "Grave Mother",
         "Mage",
         "Void",
         "orbit",
@@ -178,7 +178,7 @@ const casts = [
       ],
       [
         "sun-tusk",
-        "Orvak Sunmane",
+        "Whirlwind Lion",
         "Tank",
         "Flame",
         "slam",
@@ -194,7 +194,7 @@ const casts = [
     [
       [
         "fox-charm",
-        "Yselle Mistveil",
+        "Foxfire Enchantress",
         "Mage",
         "Tide",
         "projectile",
@@ -205,7 +205,7 @@ const casts = [
       ],
       [
         "lantern-warden",
-        "Vargan Soulkeeper",
+        "Chain Warden",
         "Tank",
         "Void",
         "chain",
@@ -216,7 +216,7 @@ const casts = [
       ],
       [
         "rocket-rebel",
-        "Rella Redfuse",
+        "Powder Rebel",
         "Ranger",
         "Flame",
         "volley",
@@ -232,7 +232,7 @@ const casts = [
     [
       [
         "bell-detective",
-        "Inspector Badge",
+        "Blue Detective",
         "Ranger",
         "Light",
         "beam",
@@ -243,7 +243,7 @@ const casts = [
       ],
       [
         "backroom-doorman",
-        "Warden Dorn Vale",
+        "Doorway Keeper",
         "Tank",
         "Void",
         "shield",
@@ -254,7 +254,7 @@ const casts = [
       ],
       [
         "boiler-mechanic",
-        "Iona Steamwright",
+        "Turret Engineer",
         "Mage",
         "Flame",
         "beam",
@@ -270,7 +270,7 @@ const casts = [
     [
       [
         "paper-dash",
-        "Nira Crosswind",
+        "Blade Storm",
         "Assassin",
         "Tide",
         "dash",
@@ -281,7 +281,7 @@ const casts = [
       ],
       [
         "safety-orb",
-        "Shirin Dawnward",
+        "Resurrection Medic",
         "Support",
         "Light",
         "shield",
@@ -292,7 +292,7 @@ const casts = [
       ],
       [
         "mural-mischief",
-        "Dara Wildfire",
+        "Paint Grenadier",
         "Ranger",
         "Flame",
         "slam",
@@ -308,7 +308,7 @@ const casts = [
     [
       [
         "blink-clock",
-        "Tess of the Lost Hour",
+        "Time Recall",
         "Assassin",
         "Light",
         "dash",
@@ -319,7 +319,7 @@ const casts = [
       ],
       [
         "barrier-knight",
-        "Sir Emeric Bastion",
+        "Barrier Crusader",
         "Tank",
         "Light",
         "shield",
@@ -330,7 +330,7 @@ const casts = [
       ],
       [
         "wing-medic",
-        "Alina Sunwing",
+        "Angel Doctor",
         "Support",
         "Light",
         "beam",
@@ -346,7 +346,7 @@ const casts = [
     [
       [
         "rice-comet",
-        "Sorun Skyfist",
+        "Cloud Rider",
         "Mage",
         "Light",
         "beam",
@@ -357,7 +357,7 @@ const casts = [
       ],
       [
         "royal-pea",
-        "Prince Varon",
+        "Saiyan Prince",
         "Assassin",
         "Flame",
         "dash",
@@ -368,7 +368,7 @@ const casts = [
       ],
       [
         "piccolo-green",
-        "Tevar Groveguard",
+        "Weighted Cape",
         "Tank",
         "Grove",
         "beam",
@@ -384,7 +384,7 @@ const casts = [
     [
       [
         "rubber-hat",
-        "Stretch Straw",
+        "Straw Hat",
         "Tank",
         "Tide",
         "slam",
@@ -395,7 +395,7 @@ const casts = [
       ],
       [
         "three-soups",
-        "Kado of the Verdant Blades",
+        "Three Blade Pirate",
         "Assassin",
         "Grove",
         "dash",
@@ -406,7 +406,7 @@ const casts = [
       ],
       [
         "weather-debt",
-        "Nalya Rainbinder",
+        "Weather Staff Navigator",
         "Mage",
         "Tide",
         "chain",
@@ -422,7 +422,7 @@ const casts = [
     [
       [
         "ramen-whirl",
-        "Arata Firewheel",
+        "Nine-Tails Host",
         "Assassin",
         "Flame",
         "dash",
@@ -433,7 +433,7 @@ const casts = [
       ],
       [
         "ink-eye",
-        "Kasen Inkveil",
+        "Cursed Avenger",
         "Mage",
         "Void",
         "chain",
@@ -444,7 +444,7 @@ const casts = [
       ],
       [
         "petal-fist",
-        "Sayuri Willowhand",
+        "Cherry Blossom Medic",
         "Support",
         "Grove",
         "slam",
@@ -460,7 +460,7 @@ const casts = [
     [
       [
         "infinite-tutor",
-        "Seiran of the Far Void",
+        "Blindfolded Sorcerer",
         "Mage",
         "Void",
         "orbit",
@@ -471,7 +471,7 @@ const casts = [
       ],
       [
         "tiger-pact",
-        "Haru Emberpact",
+        "Cursed Vessel",
         "Tank",
         "Flame",
         "slam",
@@ -482,7 +482,7 @@ const casts = [
       ],
       [
         "nail-hex",
-        "Mika Ironthorn",
+        "Straw Doll Sorcerer",
         "Ranger",
         "Grove",
         "projectile",
@@ -498,7 +498,7 @@ const casts = [
     [
       [
         "water-kettle",
-        "Daisan Riverwatch",
+        "Sun Breather",
         "Ranger",
         "Tide",
         "wave",
@@ -509,7 +509,7 @@ const casts = [
       ],
       [
         "bamboo-nap",
-        "Suzu Emberguard",
+        "Bamboo Demon",
         "Tank",
         "Flame",
         "shield",
@@ -520,7 +520,7 @@ const casts = [
       ],
       [
         "sleep-thunder",
-        "Iori Stormblade",
+        "Sleeping Thunder",
         "Assassin",
         "Light",
         "dash",
@@ -536,7 +536,7 @@ const casts = [
     [
       [
         "orange-reaper",
-        "Akio Ashsword",
+        "Orange Soul Reaper",
         "Assassin",
         "Flame",
         "dash",
@@ -547,7 +547,7 @@ const casts = [
       ],
       [
         "snow-deputy",
-        "Yunia Frosttide",
+        "Snow Reaper",
         "Mage",
         "Tide",
         "wave",
@@ -558,7 +558,7 @@ const casts = [
       ],
       [
         "candy-hat",
-        "Torai of the Willow House",
+        "Cane Sword Merchant",
         "Support",
         "Grove",
         "rune",
@@ -574,7 +574,7 @@ const casts = [
     [
       [
         "hat-stardust",
-        "Jarek Starfist",
+        "Star Platinum",
         "Tank",
         "Void",
         "slam",
@@ -585,7 +585,7 @@ const casts = [
       ],
       [
         "sun-bubbles",
-        "Caio Sunring",
+        "Bubble Brawler",
         "Ranger",
         "Light",
         "orbit",
@@ -596,7 +596,7 @@ const casts = [
       ],
       [
         "golden-tailor",
-        "Elio Goldstitch",
+        "Golden Life",
         "Support",
         "Grove",
         "bloom",
@@ -612,7 +612,7 @@ const casts = [
     [
       [
         "wall-scout",
-        "Edran Wallguard",
+        "Attack Titan",
         "Tank",
         "Flame",
         "slam",
@@ -623,7 +623,7 @@ const casts = [
       ],
       [
         "scarf-zip",
-        "Maren Swiftblade",
+        "Red Scarf",
         "Assassin",
         "Tide",
         "dash",
@@ -634,7 +634,7 @@ const casts = [
       ],
       [
         "tiny-captain",
-        "Captain Varlan Dres",
+        "Humanity's Strongest",
         "Ranger",
         "Void",
         "volley",
@@ -650,7 +650,7 @@ const casts = [
     [
       [
         "pullcord-pal",
-        "Drex Ironlash",
+        "Chainsaw Fiend",
         "Assassin",
         "Flame",
         "dash",
@@ -661,7 +661,7 @@ const casts = [
       ],
       [
         "pact-cat",
-        "Rasha Emberclaw",
+        "Blood Fiend",
         "Tank",
         "Flame",
         "slam",
@@ -672,7 +672,7 @@ const casts = [
       ],
       [
         "fox-contract",
-        "Keir of the Nine Shadows",
+        "Fox Contractor",
         "Ranger",
         "Void",
         "projectile",
@@ -688,7 +688,7 @@ const casts = [
     [
       [
         "shadow-checklist",
-        "Jae the Shadebinder",
+        "Shadow Monarch",
         "Mage",
         "Void",
         "rune",
@@ -699,7 +699,7 @@ const casts = [
       ],
       [
         "steel-insect",
-        "Sir Korrin Ashplate",
+        "Bloodred Knight",
         "Tank",
         "Flame",
         "shield",
@@ -710,7 +710,7 @@ const casts = [
       ],
       [
         "ant-courier",
-        "Vexil Thornwing",
+        "Ant King",
         "Assassin",
         "Grove",
         "dash",
@@ -726,7 +726,7 @@ const casts = [
     [
       [
         "tin-inventor",
-        "Ilyon Forgehand",
+        "Armored Inventor",
         "Ranger",
         "Flame",
         "beam",
@@ -737,7 +737,7 @@ const casts = [
       ],
       [
         "star-catcher",
-        "Captain Briala Suncrest",
+        "First Avenger",
         "Tank",
         "Light",
         "shield",
@@ -748,7 +748,7 @@ const casts = [
       ],
       [
         "cape-doctor",
-        "Osric Riftkeeper",
+        "Mystic Surgeon",
         "Mage",
         "Void",
         "rune",
@@ -764,7 +764,7 @@ const casts = [
     [
       [
         "night-auditor",
-        "Veyl Nightward",
+        "Gotham Detective",
         "Assassin",
         "Void",
         "dash",
@@ -775,7 +775,7 @@ const casts = [
       ],
       [
         "sky-columnist",
-        "Coran Skyshield",
+        "Kryptonian Reporter",
         "Tank",
         "Light",
         "beam",
@@ -786,7 +786,7 @@ const casts = [
       ],
       [
         "lasso-legend",
-        "Dame Talia Dawnrope",
+        "Lasso of Truth",
         "Ranger",
         "Light",
         "chain",
@@ -802,7 +802,7 @@ const casts = [
     [
       [
         "triple-oven",
-        "Olan Emberbow",
+        "Deep Three",
         "Ranger",
         "Flame",
         "volley",
@@ -813,7 +813,7 @@ const casts = [
       ],
       [
         "paint-king",
-        "Darnell Courtwarden",
+        "Freight Train",
         "Tank",
         "Light",
         "slam",
@@ -824,7 +824,7 @@ const casts = [
       ],
       [
         "feather-fade",
-        "Sorenzo Nightarc",
+        "Black Mamba",
         "Assassin",
         "Void",
         "orbit",
@@ -840,7 +840,7 @@ const casts = [
     [
       [
         "gridiron-arch",
-        "Rowen of the Far Pass",
+        "No-Look Passer",
         "Ranger",
         "Tide",
         "projectile",
@@ -851,7 +851,7 @@ const casts = [
       ],
       [
         "pocket-shield",
-        "Hal Brightbastion",
+        "Comeback Quarterback",
         "Tank",
         "Light",
         "shield",
@@ -862,7 +862,7 @@ const casts = [
       ],
       [
         "endzone-dance",
-        "Tavon Greenchorus",
+        "Elite Tight End",
         "Support",
         "Grove",
         "pulse",
@@ -878,7 +878,7 @@ const casts = [
     [
       [
         "tiny-dribble",
-        "Miro Riverstride",
+        "Left Foot Maestro",
         "Assassin",
         "Tide",
         "dash",
@@ -889,7 +889,7 @@ const casts = [
       ],
       [
         "air-salute",
-        "Ralen Emberflight",
+        "Siu Celebration",
         "Ranger",
         "Flame",
         "volley",
@@ -900,7 +900,7 @@ const casts = [
       ],
       [
         "glove-captain",
-        "Torren Fieldward",
+        "Sweeper Keeper",
         "Tank",
         "Grove",
         "shield",
@@ -916,7 +916,7 @@ const casts = [
     [
       [
         "baseline-bard",
-        "Nalia Dawnfletch",
+        "Baseline Queen",
         "Ranger",
         "Light",
         "beam",
@@ -927,7 +927,7 @@ const casts = [
       ],
       [
         "clay-spinner",
-        "Ferron Redclay",
+        "King of Clay",
         "Tank",
         "Flame",
         "slam",
@@ -938,7 +938,7 @@ const casts = [
       ],
       [
         "ice-volley",
-        "Roderic Coldwater",
+        "Swiss Maestro",
         "Mage",
         "Tide",
         "wave",
@@ -954,7 +954,7 @@ const casts = [
     [
       [
         "ring-poet",
-        "Zahir Dawnspar",
+        "The Greatest",
         "Assassin",
         "Light",
         "dash",
@@ -965,7 +965,7 @@ const casts = [
       ],
       [
         "glove-typhoon",
-        "Merek Furnacefist",
+        "Iron Heavyweight",
         "Tank",
         "Flame",
         "slam",
@@ -976,7 +976,7 @@ const casts = [
       ],
       [
         "octagon-oracle",
-        "Jara Wildgrip",
+        "Armbar Queen",
         "Assassin",
         "Grove",
         "orbit",
@@ -992,7 +992,7 @@ const casts = [
     [
       [
         "silver-apex",
-        "Cade Silvershot",
+        "Silver Arrow",
         "Ranger",
         "Light",
         "beam",
@@ -1003,7 +1003,7 @@ const casts = [
       ],
       [
         "pit-bull",
-        "Drayen Redline",
+        "Flying Dutchman",
         "Assassin",
         "Flame",
         "dash",
@@ -1014,7 +1014,7 @@ const casts = [
       ],
       [
         "pit-strategist",
-        "Lucan of the Tidal Circuit",
+        "Monaco Prodigy",
         "Support",
         "Tide",
         "pulse",
@@ -1030,7 +1030,7 @@ const casts = [
     [
       [
         "pop-almanac",
-        "Alira Dawnchorus",
+        "Era Tour Songbird",
         "Support",
         "Light",
         "pulse",
@@ -1041,7 +1041,7 @@ const casts = [
       ],
       [
         "gravity-stunt",
-        "Vance Emberfall",
+        "Stunt Pilot",
         "Assassin",
         "Flame",
         "dash",
@@ -1052,7 +1052,7 @@ const casts = [
       ],
       [
         "talk-crown",
-        "Odessa Grovevoice",
+        "Talk Show Queen",
         "Support",
         "Grove",
         "bloom",
@@ -1177,7 +1177,7 @@ export const WAVE3_CHAPTERS = [
     enemies: [
       [
         "remote-minion",
-        "Remote Minion",
+        "Remote Gunner",
         "Ranger",
         "Light",
         "Channel Flick",
@@ -1185,7 +1185,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "commercial-ghost",
-        "Commercial Break Ghost",
+        "Screen Phantom",
         "Assassin",
         "Void",
         "Skip Ad",
@@ -1193,7 +1193,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "safety-koopa",
-        "Verdant Shellwarden",
+        "Shell Inspector",
         "Tank",
         "Grove",
         "Read Disclaimer",
@@ -1201,7 +1201,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "pocket-pigeon",
-        "Pocket-Sized City Pigeon",
+        "City Pigeon",
         "Ranger",
         "Tide",
         "Peck Peck",
@@ -1209,7 +1209,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "gobstop-guard",
-        "Sugarstone Guardian",
+        "Candy Golem",
         "Tank",
         "Flame",
         "Sugar Coat",
@@ -1217,7 +1217,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "rerun-crown",
-        "King of the Rerun",
+        "Rerun King",
         "Mage",
         "Light",
         "Previously On",
@@ -1225,7 +1225,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "turnip-prop",
-        "Turnip Stunt Double",
+        "Turnip Thrower",
         "Support",
         "Grove",
         "Continuity Fix",
@@ -1248,10 +1248,10 @@ export const WAVE3_CHAPTERS = [
       "Promotion Match",
     ],
     enemies: [
-      ["mute-mimic", "Mute Button Mimic", "Tank", "Void", "Muted", "shield"],
+      ["mute-mimic", "Silencing Mimic", "Tank", "Void", "Muted", "shield"],
       [
         "neon-coach",
-        "Great Neon Backseat Coach",
+        "Lightning Coach",
         "Support",
         "Light",
         "Unsolicited Advice",
@@ -1259,7 +1259,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "peeking-pylon",
-        "Peeking Pylon",
+        "Sentry Pylon",
         "Ranger",
         "Flame",
         "Wide Swing",
@@ -1267,7 +1267,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "queue-specter",
-        "Queue Timer Specter",
+        "Queue Specter",
         "Assassin",
         "Void",
         "Five More Minutes",
@@ -1283,7 +1283,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "buff-accountant",
-        "Buff Accountant",
+        "Cooldown Mage",
         "Mage",
         "Grove",
         "Calculate Cooldown",
@@ -1291,7 +1291,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "banner-stolen",
-        "Stolen Rank Banner",
+        "Rank Banner",
         "Mage",
         "Light",
         "Derank",
@@ -1322,10 +1322,10 @@ export const WAVE3_CHAPTERS = [
         "Previously Again",
         "dash",
       ],
-      ["dojo-mop", "Sensei Mop Bucket", "Support", "Tide", "Clean Cut", "wave"],
+      ["dojo-mop", "Dojo Broom", "Support", "Tide", "Clean Cut", "wave"],
       [
         "tournament-bracket",
-        "Tournament Bracket Golem",
+        "Bracket Golem",
         "Tank",
         "Grove",
         "Elimination Round",
@@ -1333,7 +1333,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "manga-squid",
-        "Ink Cliffhanger Squid",
+        "Ink Squid",
         "Mage",
         "Tide",
         "To Be Continued",
@@ -1341,7 +1341,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "energy-auditor",
-        "Power Level Auditor",
+        "Power Scouter",
         "Ranger",
         "Light",
         "Over Nine Forms",
@@ -1349,7 +1349,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "bento-brute",
-        "Bento Box Brute",
+        "Bento Brute",
         "Tank",
         "Flame",
         "Snack Breaker",
@@ -1357,7 +1357,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "rune-stand",
-        "Spectral Proxy",
+        "Spirit Stand",
         "Mage",
         "Void",
         "Stardust Clause",
@@ -1382,7 +1382,7 @@ export const WAVE3_CHAPTERS = [
     enemies: [
       [
         "mascot-meteor",
-        "Mascot Meteor",
+        "Meteor Mascot",
         "Tank",
         "Flame",
         "Halftime Crash",
@@ -1398,7 +1398,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "golden-mic",
-        "Golden Microphone Mimic",
+        "Microphone Mimic",
         "Support",
         "Light",
         "Applause Track",
@@ -1406,7 +1406,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "pitstop-puppet",
-        "Pit-Stop Puppet",
+        "Pit Crew Puppet",
         "Ranger",
         "Tide",
         "Loose Wheel",
@@ -1414,7 +1414,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "presswall-cloak",
-        "Press Wall with a Cape",
+        "Cloaked Backdrop",
         "Tank",
         "Void",
         "No Comment",
@@ -1430,7 +1430,7 @@ export const WAVE3_CHAPTERS = [
       ],
       [
         "pop-paparazzi",
-        "Paparazzi Poltergeist",
+        "Camera Poltergeist",
         "Ranger",
         "Flame",
         "Flash Photography",
@@ -1443,7 +1443,7 @@ export const WAVE3_CHAPTERS = [
 const waveBosses = [
   [
     "rating-remote",
-    "The Remote of Reruns",
+    "Rerun Remote",
     "Tank",
     "Light",
     "Reset the Cast",
@@ -1463,7 +1463,7 @@ const waveBosses = [
   ],
   [
     "arc-eater",
-    "Lord of the Filler Arc",
+    "Arc Devourer",
     "Assassin",
     "Void",
     "Borrowed Power Arc",
@@ -1473,7 +1473,7 @@ const waveBosses = [
   ],
   [
     "sponsor-comet",
-    "The Sponsor Comet",
+    "Halftime Comet",
     "Ranger",
     "Flame",
     "Halftime Meteor",

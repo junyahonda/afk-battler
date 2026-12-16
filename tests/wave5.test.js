@@ -281,7 +281,7 @@ test("Signature Relics unlock at +0, scale to +30, and apply +10/+20/+30 combat 
     guildCoins: 50000,
   };
   const h = heroById("aurel");
-  assert.ok(signatureRelicInfo(h).name.includes("Aurel"));
+  assert.ok(signatureRelicInfo(h).name.includes("Dawnwarden"));
   assert.equal(sigRelicTier(null), 0);
   assert.equal(SIG_MILESTONES.length, 3);
 

@@ -3,7 +3,7 @@ const worlds = {
   Nintendo: [
     [
       "hyrlo",
-      "Caelen Fernbow",
+      "Master Sword Archer",
       "Pottery Insurance Hero",
       "Ranger",
       "Grove",
@@ -13,7 +13,7 @@ const worlds = {
     ],
     [
       "samora",
-      "Sorelle Emberlance",
+      "Arm Cannon Hunter",
       "The Receipt Hunter",
       "Ranger",
       "Flame",
@@ -23,7 +23,7 @@ const worlds = {
     ],
     [
       "pufflord",
-      "Neral of the Ninth Star",
+      "Pink Star Rider",
       "Snack Dimension",
       "Mage",
       "Light",
@@ -33,7 +33,7 @@ const worlds = {
     ],
     [
       "squink",
-      "Vell of the Inkwake",
+      "Ink Swimmer",
       "Fresh Paint Menace",
       "Assassin",
       "Tide",
@@ -45,7 +45,7 @@ const worlds = {
   Mario: [
     [
       "luigloom",
-      "Fenn Briarward",
+      "Green Ghostbuster",
       "Haunted Janitor",
       "Support",
       "Grove",
@@ -55,7 +55,7 @@ const worlds = {
     ],
     [
       "wafflio",
-      "Bram Goldenfist",
+      "Garlic Bandit",
       "Greed Is a Food Group",
       "Tank",
       "Light",
@@ -65,7 +65,7 @@ const worlds = {
     ],
     [
       "bowzooka",
-      "Vark Ashshell",
+      "Fire Shell King",
       "Custody Castle King",
       "Tank",
       "Flame",
@@ -75,7 +75,7 @@ const worlds = {
     ],
     [
       "yomshi",
-      "Orric Mossback",
+      "Egg Tosser",
       "Egg Courier",
       "Ranger",
       "Grove",
@@ -87,7 +87,7 @@ const worlds = {
   Pokemon: [
     [
       "snoozlax",
-      "Othun Meadowguard",
+      "Roadblock Sleeper",
       "Roadblock Professional",
       "Tank",
       "Grove",
@@ -97,7 +97,7 @@ const worlds = {
     ],
     [
       "mewdit",
-      "Zeren Mindveil",
+      "Psychic Clone",
       "Psychic Tax Auditor",
       "Mage",
       "Void",
@@ -107,7 +107,7 @@ const worlds = {
     ],
     [
       "gengiggle",
-      "Noxil Dusktalon",
+      "Shadow Ghost",
       "The Prank Afterlife",
       "Assassin",
       "Void",
@@ -117,7 +117,7 @@ const worlds = {
     ],
     [
       "splashkarp",
-      "Rill Tidescale",
+      "Splash Fish",
       "Potential Enthusiast",
       "Support",
       "Tide",
@@ -129,7 +129,7 @@ const worlds = {
   "Cartoon Network": [
     [
       "finnish",
-      "Arden Dawnsword",
+      "Human Adventurer",
       "Quest Overtime",
       "Assassin",
       "Light",
@@ -139,7 +139,7 @@ const worlds = {
     ],
     [
       "stretchjake",
-      "Hobb Sunfist",
+      "Stretching Dog",
       "Flexible Working Hours",
       "Tank",
       "Light",
@@ -149,7 +149,7 @@ const worlds = {
     ],
     [
       "dextorque",
-      "Tovin Embercoil",
+      "Lab Genius",
       "Lab Permit Pending",
       "Mage",
       "Flame",
@@ -159,7 +159,7 @@ const worlds = {
     ],
     [
       "bubblegumma",
-      "Queen Selvara",
+      "Candy Queen",
       "Sugar Rush Scientist",
       "Support",
       "Tide",
@@ -171,7 +171,7 @@ const worlds = {
   "AFK Arena": [
     [
       "shemirage",
-      "Mireth Soulsong",
+      "Soul Witch",
       "The Idle Banshee",
       "Mage",
       "Void",
@@ -181,7 +181,7 @@ const worlds = {
     ],
     [
       "brutusk",
-      "Rogar Ashmane",
+      "Lion Gladiator",
       "Unpaid Lionheart",
       "Tank",
       "Flame",
@@ -191,7 +191,7 @@ const worlds = {
     ],
     [
       "talentree",
-      "Thalen Rootsong",
+      "Forest Dreamkeeper",
       "Forest HR",
       "Support",
       "Grove",
@@ -201,7 +201,7 @@ const worlds = {
     ],
     [
       "rowboat",
-      "Errol Brightpeddler",
+      "Duck Merchant",
       "Merchant of Naps",
       "Support",
       "Light",
@@ -213,7 +213,7 @@ const worlds = {
   "League of Legends": [
     [
       "jinxpress",
-      "Cessa Emberwheel",
+      "Rocket Rebel",
       "Express Demolition",
       "Ranger",
       "Flame",
@@ -223,7 +223,7 @@ const worlds = {
     ],
     [
       "yasno",
-      "Taren Wavedancer",
+      "Wind Swordsman",
       "Wind Warranty",
       "Assassin",
       "Tide",
@@ -233,7 +233,7 @@ const worlds = {
     ],
     [
       "ahriya",
-      "Nessa Dawnveil",
+      "Nine-Tailed Fox",
       "Nine-Tail Marketing",
       "Mage",
       "Light",
@@ -243,7 +243,7 @@ const worlds = {
     ],
     [
       "teemold",
-      "Fenric Sporebow",
+      "Mushroom Scout",
       "Mushroom Compliance",
       "Ranger",
       "Grove",
@@ -255,7 +255,7 @@ const worlds = {
   Deadlock: [
     [
       "sevenshift",
-      "Vardos Stormscribe",
+      "Storm Convict",
       "Overtime Conductor",
       "Mage",
       "Light",
@@ -265,7 +265,7 @@ const worlds = {
     ],
     [
       "ivyvine",
-      "Vira the Kudzu Keeper",
+      "Kudzu Gargoyle",
       "Gargoyle Barista",
       "Support",
       "Grove",
@@ -275,7 +275,7 @@ const worlds = {
     ],
     [
       "infernook",
-      "Emric Hearthflame",
+      "Flame Bartender",
       "Pocket Furnace",
       "Mage",
       "Flame",
@@ -285,7 +285,7 @@ const worlds = {
     ],
     [
       "abracabs",
-      "Mordren the Bound",
+      "Tome Detective",
       "Occult Taxi Driver",
       "Tank",
       "Void",
@@ -297,7 +297,7 @@ const worlds = {
   Valorant: [
     [
       "jettlag",
-      "Sera Galecrest",
+      "Wind Duelist",
       "Delayed Departure",
       "Assassin",
       "Tide",
@@ -307,7 +307,7 @@ const worlds = {
     ],
     [
       "sageadvice",
-      "Linara Greenward",
+      "Jade Healer",
       "Wall Consultant",
       "Support",
       "Grove",
@@ -317,7 +317,7 @@ const worlds = {
     ],
     [
       "neonoodle",
-      "Neris Lightcoil",
+      "Electric Sprinter",
       "Instant Speed",
       "Ranger",
       "Light",
@@ -327,7 +327,7 @@ const worlds = {
     ],
     [
       "brimbrunch",
-      "Garran Ashfort",
+      "Orbital Commander",
       "Tactical Breakfast",
       "Tank",
       "Flame",
@@ -339,7 +339,7 @@ const worlds = {
   Overwatch: [
     [
       "traceback",
-      "Kessa of the Far Second",
+      "Blink Scout",
       "Chronal Helpdesk",
       "Assassin",
       "Light",
@@ -349,7 +349,7 @@ const worlds = {
     ],
     [
       "reinreceipt",
-      "Sir Halric Dawnward",
+      "Rocket Hammer",
       "Warranty Crusader",
       "Tank",
       "Light",
@@ -359,7 +359,7 @@ const worlds = {
     ],
     [
       "mercypatch",
-      "Anselia Brightwing",
+      "Valkyrie Medic",
       "Flying First Aid",
       "Support",
       "Light",
@@ -369,7 +369,7 @@ const worlds = {
     ],
     [
       "dvaunt",
-      "Pilot Vara Noll",
+      "Mech Gamer",
       "Mecha Stream Queen",
       "Ranger",
       "Tide",
@@ -381,8 +381,8 @@ const worlds = {
   "Shonen Anime": [
     [
       "naroodle",
-      "Ren of the Ember Clan",
-      "Noodle Village Intern",
+      "Shadow Clone Ninja",
+      "Hidden Village Apprentice",
       "Assassin",
       "Flame",
       "disc",
@@ -391,7 +391,7 @@ const worlds = {
     ],
     [
       "gokart",
-      "Kaien of the Radiant Fist",
+      "Spirit Bomb",
       "Power Level Parking",
       "Mage",
       "Light",
@@ -401,7 +401,7 @@ const worlds = {
     ],
     [
       "luffloat",
-      "Bastian Saltborn",
+      "Rubber Pirate",
       "Rubber Dinghy Captain",
       "Tank",
       "Tide",
@@ -411,7 +411,7 @@ const worlds = {
     ],
     [
       "ichiglow",
-      "Raen of the Hollow Gate",
+      "Substitute Reaper",
       "Afterlife Substitute",
       "Assassin",
       "Void",
@@ -423,7 +423,7 @@ const worlds = {
   Anime: [
     [
       "sailatte",
-      "Seliane Moonward",
+      "Moon Guardian",
       "Lunar Cafe Guardian",
       "Support",
       "Light",
@@ -433,7 +433,7 @@ const worlds = {
     ],
     [
       "tanjelly",
-      "Tomas Riverblade",
+      "Water Breather",
       "Very Polite Slayer",
       "Assassin",
       "Tide",
@@ -443,7 +443,7 @@ const worlds = {
     ],
     [
       "onepunchin",
-      "Igan of the Sun Fist",
+      "Caped Baldy",
       "Discount Day Hero",
       "Tank",
       "Light",
@@ -453,7 +453,7 @@ const worlds = {
     ],
     [
       "gojoke",
-      "Erenz of the Veiled Eye",
+      "Infinity Sorcerer",
       "Infinity Substitute",
       "Mage",
       "Void",
@@ -465,7 +465,7 @@ const worlds = {
   "Marvel Cinema": [
     [
       "ironbudget",
-      "Tavian Kilnborne",
+      "Arc Reactor",
       "Armored Accountant",
       "Ranger",
       "Flame",
@@ -475,7 +475,7 @@ const worlds = {
     ],
     [
       "thordrobe",
-      "Vidra Stormmaul",
+      "Thunder God",
       "Thunder Fashion Week",
       "Tank",
       "Light",
@@ -485,7 +485,7 @@ const worlds = {
     ],
     [
       "spidermemo",
-      "Coren Silkwalker",
+      "Wall Crawler",
       "Friendly Office Neighbor",
       "Assassin",
       "Grove",
@@ -495,7 +495,7 @@ const worlds = {
     ],
     [
       "strangedesk",
-      "Ordel of the Hidden Library",
+      "Sorcerer Supreme",
       "Sorcerer Administrator",
       "Mage",
       "Void",
@@ -507,7 +507,7 @@ const worlds = {
   DC: [
     [
       "batbudget",
-      "Doran of the Midnight Watch",
+      "Caped Crusader",
       "The Dark Auditor",
       "Assassin",
       "Void",
@@ -517,7 +517,7 @@ const worlds = {
     ],
     [
       "supermild",
-      "Aldric Daybreak",
+      "Last Kryptonian",
       "Man of Mild Manners",
       "Tank",
       "Light",
@@ -527,7 +527,7 @@ const worlds = {
     ],
     [
       "wonderquota",
-      "Alessa Brightshield",
+      "Amazon Champion",
       "Amazon of Sales",
       "Tank",
       "Light",
@@ -537,7 +537,7 @@ const worlds = {
     ],
     [
       "flashsale",
-      "Veylan Emberstep",
+      "Scarlet Speedster",
       "Fastest Deal Alive",
       "Ranger",
       "Flame",
@@ -549,7 +549,7 @@ const worlds = {
   NBA: [
     [
       "lebrunch",
-      "Jorren Courtguard",
+      "Chase-Down King",
       "King of the Buffet",
       "Tank",
       "Light",
@@ -559,7 +559,7 @@ const worlds = {
     ],
     [
       "currythree",
-      "Nalo Farshot",
+      "Splash Brother",
       "Deep Range Chef",
       "Ranger",
       "Flame",
@@ -569,7 +569,7 @@ const worlds = {
     ],
     [
       "jokitchen",
-      "Milen Rivercourt",
+      "Point Center",
       "The Passing Platter",
       "Support",
       "Tide",
@@ -579,7 +579,7 @@ const worlds = {
     ],
     [
       "airbored",
-      "Darel Highstride",
+      "Airborne Dunk King",
       "Flight Club Legend",
       "Assassin",
       "Light",
@@ -591,7 +591,7 @@ const worlds = {
   Sports: [
     [
       "messyboots",
-      "Tevan Grassrunner",
+      "Flea Dribbler",
       "Tiny Dribble Wizard",
       "Assassin",
       "Grove",
@@ -601,7 +601,7 @@ const worlds = {
     ],
     [
       "serenova",
-      "Senda Redcourt",
+      "Power Server",
       "Queen of the Court",
       "Ranger",
       "Flame",
@@ -611,7 +611,7 @@ const worlds = {
     ],
     [
       "boltbus",
-      "Tovan Thunderstride",
+      "Lightning Pose",
       "Lightning Commute",
       "Assassin",
       "Light",
@@ -621,7 +621,7 @@ const worlds = {
     ],
     [
       "phelpfin",
-      "Coralyn Deepwake",
+      "Butterfly Champion",
       "Pool Lane Leviathan",
       "Tank",
       "Tide",
@@ -633,7 +633,7 @@ const worlds = {
   Celebrities: [
     [
       "swiftsong",
-      "Liora Sunvoice",
+      "Era Songwriter",
       "Eras of Enchantment",
       "Support",
       "Light",
@@ -643,7 +643,7 @@ const worlds = {
     ],
     [
       "snoopdruid",
-      "Eldren Wildchant",
+      "West Coast Rapper",
       "Laid-Back Leafmaster",
       "Mage",
       "Grove",
@@ -653,7 +653,7 @@ const worlds = {
     ],
     [
       "rocksolid",
-      "Rogan Stonefist",
+      "People's Champion",
       "Eyebrow Earthquake",
       "Tank",
       "Flame",
@@ -663,7 +663,7 @@ const worlds = {
     ],
     [
       "gordongrill",
-      "Merrik Hearthkeeper",
+      "Fiery Chef",
       "Hellfire Head Chef",
       "Mage",
       "Flame",
@@ -675,7 +675,7 @@ const worlds = {
   "Studio Anime": [
     [
       "totoroast",
-      "Ollo of the Forest Hollow",
+      "Forest Spirit",
       "Bus Stop Baker",
       "Tank",
       "Grove",
@@ -685,7 +685,7 @@ const worlds = {
     ],
     [
       "howliday",
-      "Veyran of the Roaming Tower",
+      "Moving Castle Wizard",
       "Moving Castle Agent",
       "Mage",
       "Void",
@@ -695,7 +695,7 @@ const worlds = {
     ],
     [
       "alchemitten",
-      "Zareen Brassweaver",
+      "Automail Alchemist",
       "Equivalent Exchange Student",
       "Support",
       "Light",
@@ -705,7 +705,7 @@ const worlds = {
     ],
     [
       "leviclean",
-      "Varren Galeguard",
+      "Clean Freak Captain",
       "Titanic Housekeeper",
       "Assassin",
       "Tide",
@@ -717,7 +717,7 @@ const worlds = {
   "Gaming Legends": [
     [
       "craftmine",
-      "Garrick Stonewright",
+      "Diamond Crafter",
       "Block Permit Builder",
       "Tank",
       "Grove",
@@ -727,7 +727,7 @@ const worlds = {
     ],
     [
       "krateos",
-      "Draven Ashblade",
+      "Spartan Godslayer",
       "Dad of War Stories",
       "Tank",
       "Flame",
@@ -737,7 +737,7 @@ const worlds = {
     ],
     [
       "laracroissant",
-      "Amara Floodplain",
+      "Tomb Explorer",
       "Tomb Brunch Raider",
       "Ranger",
       "Tide",
@@ -747,7 +747,7 @@ const worlds = {
     ],
     [
       "pacsnack",
-      "Olloen of the Golden Maze",
+      "Power Pellet Eater",
       "Maze Buffet Inspector",
       "Mage",
       "Light",
@@ -847,12 +847,12 @@ export const MULTIVERSE = Object.entries(worlds).flatMap(
     ),
 );
 export const EXTRA_ENEMIES = [
-  ["tollkoopa", "Bridge Bulwark", "Tank", "Grove", "Bridge Fee", "shell"],
-  ["boohooman", "Gloam Overseer", "Mage", "Void", "Performance Scare", "orb"],
-  ["piranhost", "Thornmaw", "Assassin", "Grove", "Table for None", "claw"],
+  ["tollkoopa", "Bridge Turtle", "Tank", "Grove", "Bridge Fee", "shell"],
+  ["boohooman", "Shy Ghost", "Mage", "Void", "Performance Scare", "orb"],
+  ["piranhost", "Pipe Maw", "Assassin", "Grove", "Table for None", "claw"],
   [
     "bulletbillboard",
-    "Blast Sentry",
+    "Grinning Missile",
     "Ranger",
     "Flame",
     "Targeted Advertising",
@@ -860,7 +860,7 @@ export const EXTRA_ENEMIES = [
   ],
   [
     "teamrocketship",
-    "Wavebreaker Marauder",
+    "Monster Thieves",
     "Tank",
     "Tide",
     "Prepare for Overtime",
@@ -868,17 +868,17 @@ export const EXTRA_ENEMIES = [
   ],
   [
     "zubatman",
-    "Cavern Stalker",
+    "Cave Bat",
     "Assassin",
     "Void",
     "Random Encounter",
     "claw",
   ],
-  ["cubiclemon", "Archive Familiar", "Support", "Light", "Mandatory Meeting", "book"],
-  ["mimeteam", "Silent Illusionist", "Mage", "Tide", "Invisible Deadline", "orb"],
+  ["cubiclemon", "Digital Familiar", "Support", "Light", "Mandatory Meeting", "book"],
+  ["mimeteam", "Invisible Wall Mime", "Mage", "Tide", "Invisible Deadline", "orb"],
   [
     "hextechsupport",
-    "Runic Mechanist",
+    "Rune Engineer",
     "Mage",
     "Light",
     "Restart Reality",
@@ -886,25 +886,25 @@ export const EXTRA_ENEMIES = [
   ],
   [
     "minionunion",
-    "Minion Union Rep",
+    "Lane Shield Minion",
     "Tank",
     "Flame",
     "Collective Bargaining",
     "shield",
   ],
-  ["payloadpal", "Payload Pal", "Ranger", "Flame", "Escort Required", "cannon"],
+  ["payloadpal", "Payload Gunner", "Ranger", "Flame", "Escort Required", "cannon"],
   [
     "smokemanager",
-    "Smoke Manager",
+    "Smoke Controller",
     "Assassin",
     "Void",
     "Obscure Ownership",
     "disc",
   ],
-  ["chibicurse", "Chibi Curse", "Mage", "Void", "Tiny Domain", "star"],
+  ["chibicurse", "Pocket Curse", "Mage", "Void", "Tiny Domain", "star"],
   [
     "titanintern",
-    "Olbrak Stonehand",
+    "Wall Giant",
     "Tank",
     "Grove",
     "Oversized Assignment",
@@ -912,7 +912,7 @@ export const EXTRA_ENEMIES = [
   ],
   [
     "ninjaccountant",
-    "Ninja Accountant",
+    "Shadow Ninja",
     "Assassin",
     "Tide",
     "Hidden Fees",
@@ -920,7 +920,7 @@ export const EXTRA_ENEMIES = [
   ],
   [
     "mechamiddle",
-    "Mecha Middle Manager",
+    "Mech Commander",
     "Ranger",
     "Light",
     "Micromanage Missile",
@@ -928,7 +928,7 @@ export const EXTRA_ENEMIES = [
   ],
   [
     "foulgolem",
-    "Technical Foul Golem",
+    "Court Golem",
     "Tank",
     "Flame",
     "Double Dribble",
@@ -943,11 +943,11 @@ export const EXTRA_ENEMIES = [
     "Subscribe and Suffer",
     "mic",
   ],
-  ["ticketwyrm", "Ticket Fee Wyrm", "Mage", "Void", "Dynamic Pricing", "flame"],
-  ["overtimeking", "King Overtime", "Tank", "Flame", "Castle Crunch", "hammer"],
+  ["ticketwyrm", "Ticket Wyrm", "Mage", "Void", "Dynamic Pricing", "flame"],
+  ["overtimeking", "Overtime King", "Tank", "Flame", "Castle Crunch", "hammer"],
   [
     "patchdragon",
-    "Patch Note Dragon",
+    "Patch Dragon",
     "Mage",
     "Light",
     "Emergency Nerf",
@@ -955,7 +955,7 @@ export const EXTRA_ENEMIES = [
   ],
   [
     "filleremperor",
-    "Filler Arc Emperor",
+    "Filler Emperor",
     "Assassin",
     "Void",
     "Endless Monologue",
@@ -963,7 +963,7 @@ export const EXTRA_ENEMIES = [
   ],
   [
     "algorithmos",
-    "The Pattern Oracle",
+    "Pattern Oracle",
     "Mage",
     "Tide",
     "Engagement Apocalypse",

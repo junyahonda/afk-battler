@@ -39,18 +39,21 @@ test("405 unique complete heroes, 148 unique enemies and 12 relics", () => {
     assert.ok(h.universe && h.effect && h.basic);
   }
 });
-test("hero and enemy display names are unique and do not reuse retired pun names", () => {
+test("hero and enemy display names are short, unique, and do not reuse retired names", () => {
   const normalize = (name) => name.toLowerCase();
+  const retired = readFileSync(new URL("./retired-roster-names.json", import.meta.url), "utf8");
   const retiredNames = new Set(
-    JSON.parse(readFileSync(new URL("./old-pun-names.json", import.meta.url), "utf8")).map(normalize),
+    JSON.parse(retired).map(normalize),
   );
   const names = new Set();
   for (const { id, name } of [...HEROES, ...ENEMIES]) {
     const key = normalize(name);
+    assert.match(name, /^\S+( \S+){0,2}$/, `Expected 1–3 words: ${name} (${id})`);
     assert.ok(!names.has(key), `Duplicate display name: ${name} (${id})`);
     assert.ok(!retiredNames.has(key), `Retired display name: ${name} (${id})`);
     names.add(key);
   }
+  assert.equal(heroById("moonwalk").name, "Moonwalker");
 });
 test("a save with the original hero and guild boss IDs resolves the new names", () => {
   const now = 5000;
@@ -68,10 +71,10 @@ test("a save with the original hero and guild boss IDs resolves the new names", 
   assert.deepEqual(save.arena.defense, progress.arena.defense);
   assert.deepEqual(save.heroes.plumbo, { ...owned, equipment: {} });
   assert.deepEqual(save.guild.best, progress.guild.best);
-  assert.equal(heroById("plumbo").name, "Odran Ironwell");
+  assert.equal(heroById("plumbo").name, "Mushroom Plumber");
   const battle = makeBattle(save, "guild", false, "wrizz-warden");
   assert.equal(battle.bossId, "wrizz-warden");
-  assert.equal(battle.name, "Varkhast the Vaultkeeper");
+  assert.equal(battle.name, "Guild Vault Dragon");
   assert.equal(battle.units.find((unit) => unit.enemyId === "wrizz-warden").name, battle.name);
 });
 test("presence heartbeats do not change progress but currency and recruits do", () => {
