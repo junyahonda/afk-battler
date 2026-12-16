@@ -143,8 +143,8 @@ test("Rift Tower has no campaign ceiling, fields all 32 new enemies, and awards 
     assert.equal(new Set(encounter.enemies.map((e) => e.id)).size, 5);
     encounter.enemies.forEach((e) => seen.add(e.id));
   }
-  assert.equal(seen.size, WAVE4_ENEMIES.length);
-  assert.ok(seen.size >= 30);
+  for (const e of WAVE4_ENEMIES) assert.ok(seen.has(e.id), e.id);
+  assert.ok(seen.size >= WAVE4_ENEMIES.length);
   const s = freshSave(1000);
   s.cleared = 120;
   s.stage = 121;
@@ -273,7 +273,7 @@ test("v3 saves migrate without overwriting progress; v4 validates mode data and 
   const storage = new Map([["everdawn-save-v3", JSON.stringify(old)]]);
   const facade = { getItem: (id) => storage.get(id) ?? null };
   const migrated = loadSave(facade, now);
-  assert.equal(migrated.version, 4);
+  assert.equal(migrated.version, 5);
   assert.equal(migrated.stage, 31);
   assert.equal(migrated.arenaTokens, 89);
   assert.equal(migrated.bountySeals, 7);

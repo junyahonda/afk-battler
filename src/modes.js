@@ -1,13 +1,17 @@
 import { addGear, GEAR_SLOTS } from "./gear.js";
 import { WAVE4_ENEMIES, WAVE4_HEROES } from "./wave4.js";
+import { GUILD_BOSSES, WAVE5_HEROES, WAVE5_TOWER_ENEMIES } from "./wave5.js";
 
 const utcDay = (now) => new Date(now).toISOString().slice(0, 10);
 const integer = (value, max = Number.MAX_SAFE_INTEGER) =>
   Number.isSafeInteger(value) ? Math.max(0, Math.min(max, value)) : 0;
-const themes = [...new Set(WAVE4_ENEMIES.map((e) => e.theme))];
+const TOWER_ENEMIES = [...WAVE4_ENEMIES, ...WAVE5_TOWER_ENEMIES];
+const ARENA_HEROES = [...WAVE4_HEROES, ...WAVE5_HEROES];
+const themes = [...new Set(TOWER_ENEMIES.map((e) => e.theme))];
 const towerGear = ["mythic", "celestial"].flatMap((tier) =>
   GEAR_SLOTS.map((slot) => `${tier}-${slot.toLowerCase()}`),
 );
+const guildBossIds = new Set(GUILD_BOSSES.map((b) => b.id));
 
 export const ARENA_TIERS = [
   {
@@ -35,14 +39,14 @@ export const ARENA_TIERS = [
     name: "Platinum",
     floor: 300,
     squad: "Final Arc Club",
-    worlds: ["Dragon Ball", "Bleach", "One Piece", "Jujutsu Kaisen", "MHA"],
+    worlds: ["Dragon Ball", "Bleach", "One Piece", "Jujutsu Kaisen", "MHA", "Cowboy Bebop", "Evangelion", "Persona"],
     scale: 1.2,
   },
   {
     name: "Diamond",
     floor: 400,
     squad: "Prime-Time All-Stars",
-    worlds: ["NBA", "NFL", "Soccer", "F1", "Baseball", "Celebrities"],
+    worlds: ["NBA", "NFL", "Soccer", "F1", "Baseball", "Golf", "Celebrities"],
     scale: 1.7,
   },
   {
@@ -67,6 +71,13 @@ export const freshModes = () => ({
     daily: "",
     milestones: 0,
   },
+  guild: {
+    best: {},
+    daily: "",
+    attempts: 0,
+    runs: 0,
+    gearPending: {},
+  },
 });
 
 function cleanDefense(ids, heroes) {
@@ -82,11 +93,24 @@ function cleanDefense(ids, heroes) {
 }
 export function cleanModes(raw, s, now) {
   const tower = raw.tower,
-    arena = raw.arena;
+    arena = raw.arena,
+    guild = raw.guild;
   const rating = integer(arena?.rating, MAX_ARENA_RATING);
   const best = Math.max(rating, integer(arena?.best, MAX_ARENA_RATING));
   const matches = integer(arena?.matches);
   const milestones = (1 << (ARENA_TIERS.indexOf(arenaTier(best)) + 1)) - 1;
+  const today = utcDay(now);
+  const guildDaily =
+    typeof guild?.daily === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(guild.daily) &&
+    guild.daily <= today
+      ? guild.daily
+      : "";
+  const guildBest = {};
+  for (const id of guildBossIds) {
+    const dmg = integer(guild?.best?.[id]);
+    if (dmg > 0) guildBest[id] = dmg;
+  }
   return {
     tower: {
       best: integer(tower?.best, Number.MAX_SAFE_INTEGER - 1),
@@ -106,21 +130,33 @@ export function cleanModes(raw, s, now) {
       daily:
         typeof arena?.daily === "string" &&
         /^\d{4}-\d{2}-\d{2}$/.test(arena.daily) &&
-        arena.daily <= utcDay(now)
+        arena.daily <= today
           ? arena.daily
           : "",
       milestones:
         integer(arena?.milestones, (1 << ARENA_TIERS.length) - 1) & milestones,
+    },
+    guild: {
+      best: guildBest,
+      daily: guildDaily,
+      attempts: guildDaily ? integer(guild?.attempts, GUILD_DAILY_HUNTS) : 0,
+      runs: integer(guild?.runs),
+      gearPending: Object.fromEntries(
+        towerGear.flatMap((id) => {
+          const amount = integer(guild?.gearPending?.[id]);
+          return amount ? [[id, amount]] : [];
+        }),
+      ),
     },
   };
 }
 
 export function towerFloor(floor) {
   const theme = themes[Math.floor((floor - 1) / 5) % themes.length];
-  const pool = WAVE4_ENEMIES.filter((e) => e.theme === theme && !e.boss);
+  const pool = TOWER_ENEMIES.filter((e) => e.theme === theme && !e.boss);
   const boss =
     floor % 5 === 0
-      ? WAVE4_ENEMIES.find((e) => e.theme === theme && e.boss)
+      ? TOWER_ENEMIES.find((e) => e.theme === theme && e.boss)
       : null;
   const offset = ((floor - 1) % pool.length) * 3;
   const enemies = Array.from(
@@ -188,7 +224,7 @@ export function claimTowerGear(s, gear) {
 
 export function arenaOpponent(arena) {
   const tier = arenaTier(arena.rating);
-  const pool = WAVE4_HEROES.filter((h) => tier.worlds.includes(h.universe));
+  const pool = ARENA_HEROES.filter((h) => tier.worlds.includes(h.universe));
   const offset = (arena.matches % pool.length) * 3;
   const tank = pool.find((h) => h.role === "Tank");
   const lineup = pool.filter((h) => h !== tank);
@@ -329,4 +365,232 @@ export function buyArenaOffer(s, id) {
     next = { ...s, emblems: s.emblems + offer.emblems };
   }
   return { ...next, arenaTokens: s.arenaTokens - offer.cost };
+}
+
+export const GUILD_DAILY_HUNTS = 2;
+export const GUILD_CHESTS = [
+  {
+    id: "bronze",
+    name: "Bronze Chest",
+    damage: 2_500,
+    gold: 800,
+    gems: 40,
+    guildCoins: 45,
+    starStones: 0,
+    gearTier: null,
+  },
+  {
+    id: "silver",
+    name: "Silver Chest",
+    damage: 8_000,
+    gold: 1_600,
+    gems: 80,
+    guildCoins: 90,
+    starStones: 2,
+    gearTier: null,
+  },
+  {
+    id: "gold",
+    name: "Gold Chest",
+    damage: 20_000,
+    gold: 3_000,
+    gems: 140,
+    guildCoins: 150,
+    starStones: 4,
+    gearTier: null,
+  },
+  {
+    id: "mythic",
+    name: "Mythic Chest",
+    damage: 50_000,
+    gold: 5_200,
+    gems: 220,
+    guildCoins: 240,
+    starStones: 8,
+    gearTier: "mythic",
+  },
+  {
+    id: "celestial",
+    name: "Celestial Chest",
+    damage: 120_000,
+    gold: 8_500,
+    gems: 320,
+    guildCoins: 360,
+    starStones: 14,
+    gearTier: "celestial",
+  },
+  {
+    id: "legend",
+    name: "Legend Chest",
+    damage: 250_000,
+    gold: 14_000,
+    gems: 450,
+    guildCoins: 520,
+    starStones: 22,
+    gearTier: "celestial",
+  },
+];
+
+export function guildBossForDay(now = Date.now()) {
+  const dayIndex = Math.floor(now / 86_400_000);
+  const idx = ((dayIndex % GUILD_BOSSES.length) + GUILD_BOSSES.length) % GUILD_BOSSES.length;
+  return GUILD_BOSSES[idx];
+}
+
+export function guildBossById(id) {
+  return GUILD_BOSSES.find((b) => b.id === id) || null;
+}
+
+export function guildEncounter(bossId = null, now = Date.now()) {
+  const boss = (bossId && guildBossById(bossId)) || guildBossForDay(now);
+  return {
+    name: boss.name,
+    boss,
+    enemies: [boss],
+    scale: 1,
+  };
+}
+
+export function guildAttemptsLeft(guild, now = Date.now()) {
+  if (!guild) return GUILD_DAILY_HUNTS;
+  return guild.daily < utcDay(now)
+    ? GUILD_DAILY_HUNTS
+    : Math.max(0, GUILD_DAILY_HUNTS - guild.attempts);
+}
+
+export function guildChestProgress(damage, bossId = null) {
+  const bossIndex = Math.max(
+    0,
+    GUILD_BOSSES.findIndex((b) => b.id === bossId),
+  );
+  const unlocked = GUILD_CHESTS.filter((c) => damage >= c.damage);
+  const nextChest = GUILD_CHESTS.find((c) => damage < c.damage) || null;
+  const slot = GEAR_SLOTS[bossIndex % GEAR_SLOTS.length].toLowerCase();
+  const highestGearTier = unlocked.findLast((c) => c.gearTier)?.gearTier || null;
+  const rewards = unlocked.reduce(
+    (sum, c) => ({
+      gold: sum.gold + c.gold,
+      gems: sum.gems + c.gems,
+      guildCoins: sum.guildCoins + c.guildCoins,
+      starStones: sum.starStones + c.starStones,
+      gear: sum.gear,
+    }),
+    {
+      gold: 0,
+      gems: 0,
+      guildCoins: 0,
+      starStones: 0,
+      gear: highestGearTier ? `${highestGearTier}-${slot}` : null,
+    },
+  );
+  // Guarantee a modest participation stipend even before Bronze threshold.
+  if (!unlocked.length && damage > 0) {
+    rewards.gold = 250;
+    rewards.guildCoins = 15;
+  }
+  return {
+    unlocked,
+    count: unlocked.length,
+    nextChest,
+    rewards,
+  };
+}
+
+export function settleGuildBoss(s, battle, now = Date.now()) {
+  if (
+    battle.mode !== "guild" ||
+    battle.result !== "complete" ||
+    battle.runId !== s.guild.runs
+  )
+    return s;
+  const damage = Math.max(0, Math.floor(battle.damageDealt || 0));
+  const bossId = battle.bossId || guildBossForDay(now).id;
+  const prevBest = s.guild.best[bossId] || 0;
+  const best = {
+    ...s.guild.best,
+    [bossId]: Math.max(prevBest, damage),
+  };
+  const today = utcDay(now);
+  const left = guildAttemptsLeft(s.guild, now);
+  if (left <= 0) {
+    return {
+      ...s,
+      guild: {
+        ...s.guild,
+        best,
+        runs: s.guild.runs + 1,
+      },
+    };
+  }
+  const { rewards } = guildChestProgress(damage, bossId);
+  const awarded = rewards.gear ? addGear(s, rewards.gear) : s;
+  const gearPending =
+    rewards.gear && awarded === s
+      ? {
+          ...s.guild.gearPending,
+          [rewards.gear]: (s.guild.gearPending[rewards.gear] || 0) + 1,
+        }
+      : s.guild.gearPending;
+  const usedToday = s.guild.daily === today ? s.guild.attempts : 0;
+  return {
+    ...awarded,
+    gold: s.gold + rewards.gold,
+    gems: s.gems + rewards.gems,
+    guildCoins: s.guildCoins + rewards.guildCoins,
+    starStones: s.starStones + rewards.starStones,
+    guild: {
+      best,
+      daily: today,
+      attempts: usedToday + 1,
+      runs: s.guild.runs + 1,
+      gearPending,
+    },
+  };
+}
+
+export function claimGuildGear(s, gear) {
+  const amount = s.guild.gearPending[gear];
+  if (!towerGear.includes(gear) || !amount) return s;
+  const next = addGear(s, gear);
+  if (next === s) return s;
+  const gearPending = { ...s.guild.gearPending };
+  if (amount > 1) gearPending[gear] = amount - 1;
+  else delete gearPending[gear];
+  return { ...next, guild: { ...s.guild, gearPending } };
+}
+
+export const GUILD_SHOP = [
+  { id: "bebop", hero: "spike-spiegel-spin", cost: 180 },
+  { id: "phantom", hero: "joker-jargon", cost: 220 },
+  { id: "fairway", hero: "tiger-tee", cost: 200 },
+  { id: "dust-pack", dust: 80, cost: 60 },
+  { id: "emblem-pack", emblems: 25, cost: 85 },
+  { id: "star-pack", starStones: 12, cost: 110 },
+  { id: "mythic-weapon", gear: "mythic-weapon", cost: 260 },
+  { id: "mythic-armor", gear: "mythic-armor", cost: 260 },
+  { id: "celestial-helm", gear: "celestial-helm", cost: 420 },
+  { id: "celestial-boots", gear: "celestial-boots", cost: 420 },
+];
+
+export function buyGuildOffer(s, id) {
+  const offer = GUILD_SHOP.find((item) => item.id === id);
+  if (!offer || (s.guildCoins || 0) < offer.cost) return s;
+  let next = s;
+  if (offer.hero) {
+    const owned = s.heroes[offer.hero];
+    const hero = owned
+      ? { ...owned, copies: owned.copies + 1 }
+      : { level: 1, stars: 1, copies: 0 };
+    next = { ...s, heroes: { ...s.heroes, [offer.hero]: hero } };
+  } else if (offer.gear) {
+    next = addGear(s, offer.gear);
+    if (next === s) return s;
+  } else if (offer.dust) {
+    next = { ...s, dust: s.dust + offer.dust };
+  } else if (offer.emblems) {
+    next = { ...s, emblems: s.emblems + offer.emblems };
+  } else if (offer.starStones) {
+    next = { ...s, starStones: s.starStones + offer.starStones };
+  }
+  return { ...next, guildCoins: s.guildCoins - offer.cost };
 }

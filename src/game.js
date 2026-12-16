@@ -2,16 +2,22 @@ import { EXPANSION, ENEMIES, RELICS } from "./roster.js";
 import { MULTIVERSE, CHAPTERS, combatEffect } from "./multiverse.js";
 import { WAVE3_HEROES, WAVE3_CHAPTERS } from "./wave3.js";
 import { WAVE4_HEROES } from "./wave4.js";
+import { WAVE5_HEROES } from "./wave5.js";
 import { GEAR_SLOTS, gearById, starterGear, gearStats, equippedSets } from "./gear.js";
 import { cleanBounties, isDispatched } from "./bounties.js";
-import { arenaOpponent, cleanModes, freshModes, towerFloor } from "./modes.js";
+import { arenaOpponent, cleanModes, freshModes, guildAttemptsLeft, guildEncounter, towerFloor } from "./modes.js";
+import { MAX_SIG_RELIC, sigRelicBonus } from "./relics.js";
 export { ENEMIES, RELICS };
 const LEGACY_SAVE_KEY = "everdawn-save-v1";
-export const SAVE_KEY = "everdawn-save-v4";
+export const SAVE_KEY = "everdawn-save-v5";
 export function loadSave(storage, now = Date.now()) {
   return cleanSave(
-    JSON.parse(storage.getItem(SAVE_KEY) ?? storage.getItem("everdawn-save-v3") ??
-      storage.getItem(LEGACY_SAVE_KEY)),
+    JSON.parse(
+      storage.getItem(SAVE_KEY) ??
+        storage.getItem("everdawn-save-v4") ??
+        storage.getItem("everdawn-save-v3") ??
+        storage.getItem(LEGACY_SAVE_KEY),
+    ),
     now,
   );
 }
@@ -207,6 +213,7 @@ export const HEROES = [
   ...MULTIVERSE,
   ...WAVE3_HEROES,
   ...WAVE4_HEROES,
+  ...WAVE5_HEROES,
 ].map((h, i) => ({
   ...h,
   universe: h.universe || (i < 12 ? "Everdawn" : "Rift Classics"),
@@ -223,7 +230,7 @@ export const fmt = (n) =>
       : Math.floor(n).toLocaleString();
 export function freshSave(now = Date.now()) {
   return {
-    version: 4,
+    version: 5,
     ...freshModes(),
     gold: 18000,
     gems: 5400,
@@ -235,6 +242,7 @@ export function freshSave(now = Date.now()) {
     forgeTokens: 40,
     starStones: 0,
     bountySeals: 0,
+    guildCoins: 0,
     bounties: {},
     gear: starterGear(),
     gearSerial: 0,
@@ -259,7 +267,7 @@ export function freshSave(now = Date.now()) {
 export function cleanSave(raw, now = Date.now()) {
   if (
     !raw ||
-    ![1, 2, 3, 4].includes(raw.version) ||
+    ![1, 2, 3, 4, 5].includes(raw.version) ||
     !raw.heroes ||
     typeof raw.heroes !== "object"
   )
@@ -271,7 +279,7 @@ export function cleanSave(raw, now = Date.now()) {
     s[k] = num(raw[k], s[k], k === "pity" ? 49 : k === "cleared" ? 9999 : 1e12);
   s.stage = s.cleared + 1;
   s.dust = num(raw.dust, 100);
-  for (const k of ["scrolls", "emblems", "arenaTokens", "forgeTokens", "starStones", "bountySeals"])
+  for (const k of ["scrolls", "emblems", "arenaTokens", "forgeTokens", "starStones", "bountySeals", "guildCoins"])
     s[k] = num(raw[k], s[k]);
   s.gear = [];
   const gearIds = new Set();
@@ -307,11 +315,15 @@ export function cleanSave(raw, now = Date.now()) {
   for (const h of HEROES)
     if (raw.heroes[h.id]) {
       const v = raw.heroes[h.id];
-      s.heroes[h.id] = {
+      const entry = {
         level: Math.max(1, num(v.level, 1, 200)),
         stars: Math.max(1, num(v.stars, 1, 5)),
         copies: num(v.copies, 0, 1e6),
       };
+      if (Number.isInteger(v.sigRelic) && v.sigRelic >= 0) {
+        entry.sigRelic = Math.min(MAX_SIG_RELIC, v.sigRelic);
+      }
+      s.heroes[h.id] = entry;
     }
   const equipped = new Set();
   const equippedGear = new Set();
@@ -348,7 +360,7 @@ export function cleanSave(raw, now = Date.now()) {
   trimFormation(s.squad);
   if (!s.squad.length) s.squad = ["aurel"];
   s.bounties = cleanBounties(raw.bounties, s, now);
-  if (raw.version === 4) Object.assign(s, cleanModes(raw, s, now));
+  if (raw.version >= 4) Object.assign(s, cleanModes(raw, s, now));
   for (const k of ["lastSeen", "lastClaim"])
     s[k] = Math.min(now, num(raw[k], now, Number.MAX_SAFE_INTEGER));
   s.lastDaily = typeof raw.lastDaily === "string" ? raw.lastDaily : "";
@@ -384,9 +396,10 @@ export function stats(h, owned = { level: 1, stars: 1 }, inventory = []) {
       setBonus.atk += bonus.atk || 0;
     }
   }
+  const sig = sigRelicBonus(owned.sigRelic);
   return {
-    hp: Math.round((Math.round(h.hp * mult * (1 + (r?.hp || 0) * rank)) + gear.hp) * (1 + setBonus.hp)),
-    atk: Math.round((Math.round(h.atk * mult * (1 + (r?.atk || 0) * rank)) + gear.atk) * (1 + setBonus.atk)),
+    hp: Math.round((Math.round(h.hp * mult * (1 + (r?.hp || 0) * rank)) + gear.hp) * (1 + setBonus.hp) * (1 + sig.hp)),
+    atk: Math.round((Math.round(h.atk * mult * (1 + (r?.atk || 0) * rank)) + gear.atk) * (1 + setBonus.atk) * (1 + sig.atk)),
   };
 }
 export function equipRelic(s, id, rid) {
@@ -671,7 +684,7 @@ export function daily(s, now = Date.now()) {
         forgeTokens: s.forgeTokens + 10,
       };
 }
-export function makeBattle(s, mode = "campaign", defend = false) {
+export function makeBattle(s, mode = "campaign", defend = false, bossId = null) {
   if (mode === "campaign" && s.stage > CAMPAIGN_STAGES) return null;
   const squad = mode === "arena" && defend
     ? s.arena.defense.map((id) => id && !isDispatched(s, id) ? id : null)
@@ -680,13 +693,17 @@ export function makeBattle(s, mode = "campaign", defend = false) {
   const allies = squad.map((id, i) => {
     if (!id) return null;
     const h = heroById(id),
-      st = stats(h, s.heroes[id], s.gear);
+      owned = s.heroes[id],
+      st = stats(h, owned, s.gear),
+      sigLevel = owned?.sigRelic ?? null,
+      sig = sigRelicBonus(sigLevel);
     return {
       ...h,
       ...st,
       atk: st.atk * bonus,
       maxHp: st.hp,
-      energy: 20 + i * 9,
+      sigRelic: sigLevel,
+      energy: Math.min(100, 20 + i * 9 + sig.startEnergy),
       shield: 0,
       side: "ally",
       slot: i,
@@ -704,20 +721,36 @@ export function makeBattle(s, mode = "campaign", defend = false) {
     encounter = arenaOpponent(s.arena);
     state = { mode, name: encounter.name, tier: encounter.tier.name,
       match: s.arena.matches, rating: s.arena.rating, defend };
+  } else if (mode === "guild") {
+    encounter = guildEncounter(bossId);
+    state = {
+      mode: "guild",
+      bossId: encounter.boss.id,
+      name: encounter.name,
+      boss: true,
+      runId: s.guild.runs,
+      damageDealt: 0,
+      rewardedAttempt: guildAttemptsLeft(s.guild) > 0,
+    };
   } else {
     encounter = campaignEncounter(s.stage);
     state = { mode: "campaign", stage: s.stage };
   }
   const enemies = encounter.enemies.map((h, i) => {
     const big = Boolean(h.boss), mult = encounter.scale;
-    const hp = Math.round(h.hp * mult * (big ? (state.floor % 10 === 0 ? 4 : 3.4) : 0.78));
+    const hp = h.guildBoss
+      ? h.hp
+      : Math.round(h.hp * mult * (big ? (state.floor % 10 === 0 ? 4 : 3.4) : 0.78));
+    const atk = h.guildBoss
+      ? h.atk
+      : h.atk * mult * (big ? 1.25 : 0.65);
     return {
       ...h,
       id: "enemy-" + i,
       enemyId: h.id,
       hp,
       maxHp: hp,
-      atk: h.atk * mult * (big ? 1.25 : 0.65),
+      atk,
       energy: i * 9,
       shield: 0,
       side: "enemy",
@@ -791,7 +824,13 @@ export function tickBattle(
     }
     if (u.dot > 0) {
       u.dot -= dt;
-      u.hp = Math.max(1, u.hp - u.maxHp * 0.012 * dt);
+      const dotDmg = u.guildBoss
+        ? Math.min(u.hp - 1, Math.round(u.atk * 1.4 * dt))
+        : u.maxHp * 0.012 * dt;
+      u.hp = Math.max(1, u.hp - dotDmg);
+      if (n.mode === "guild" && u.guildBoss && dotDmg > 0) {
+        n.damageDealt = (n.damageDealt || 0) + Math.round(dotDmg);
+      }
     }
     const foes = n.units.filter((v) => v.side !== u.side && v.hp > 0),
       friends = n.units.filter((v) => v.side === u.side && v.hp > 0);
@@ -801,11 +840,16 @@ export function tickBattle(
     if (u.cooldown > 0 && !ult) continue;
     const technique = !ult && u.technique &&
       ((u.attacks = (u.attacks || 0) + 1) % (u.cadence || 3) === 0);
+    const sig = u.side === "ally" ? sigRelicBonus(u.sigRelic) : sigRelicBonus(null);
     u.cooldown = u.role === "Assassin" ? 1.05 : 1.5;
     u.pose = ult ? "ultimate" : "attack";
     u.poseUntil = n.elapsed + (ult ? 0.65 : 0.4);
     if (ult) {
-      u.energy = 0;
+      u.energy = sig.ultRefund;
+      if (sig.ultShield > 0) {
+        u.shield += u.maxHp * sig.ultShield;
+        emit("status", u, "SIG AEGIS", "#f5d78c");
+      }
       emit("skill", u, u.skill, u.color);
     } else {
       u.energy = Math.min(100, u.energy + 19);
@@ -839,7 +883,7 @@ export function tickBattle(
     }
     if (ult && u.role === "Support") {
       for (const t of friends) {
-        const heal = Math.round(u.atk * (u.ultimatePower || 4.2));
+        const heal = Math.round(u.atk * (u.ultimatePower || 4.2) * sig.skillMult);
         t.hp = Math.min(t.maxHp, t.hp + heal);
         if (u.ultimatePower && t !== u)
           t.energy = Math.min(100, t.energy + (u.recharge || 6));
@@ -862,16 +906,23 @@ export function tickBattle(
               : foes.find((v) => v.role === "Tank") || foes[0],
           ];
     for (const t of targets) {
-      const crit = rng() < (u.signature === "focus" && (!u.technique || technique || ult) ? 0.3 : 0.2);
+      const baseCrit =
+        u.signature === "focus" && (!u.technique || technique || ult) ? 0.3 : 0.2;
+      const crit = rng() < Math.min(0.95, baseCrit + sig.critBonus);
       const meteor = ult && u.mechanic === "meteor";
-      const attack = meteor ? (t.slot < 2 ? 3 : 1.5) : ult ? (u.ultimatePower || 2.75) : technique ? u.techniquePower : 1;
+      const rawAttack = meteor ? (t.slot < 2 ? 3 : 1.5) : ult ? (u.ultimatePower || 2.75) : technique ? u.techniquePower : 1;
+      const attack = rawAttack * (ult || technique ? sig.skillMult : 1);
+      const guildScale = u.guildBoss ? 1 + n.elapsed / 120 : 1;
       let dmg = Math.round(
-        u.atk * attack * (crit ? 1.65 : 1) * (0.9 + rng() * 0.2),
+        u.atk * guildScale * attack * (crit ? 1.65 : 1) * (0.9 + rng() * 0.2),
       );
       const absorb = meteor ? 0 : Math.min(t.shield, dmg);
       t.shield -= absorb;
       dmg -= absorb;
       t.hp = Math.max(0, t.hp - dmg);
+      if (n.mode === "guild" && t.guildBoss && u.side === "ally") {
+        n.damageDealt = (n.damageDealt || 0) + dmg + absorb;
+      }
       t.energy = Math.min(100, t.energy + 8);
       t.pose = "hit";
       t.poseUntil = n.elapsed + 0.28;
@@ -907,7 +958,14 @@ export function tickBattle(
       }
     }
   }
-  if (!n.units.some((u) => u.side === "enemy" && u.hp > 0))
+  if (n.mode === "guild") {
+    if (
+      !n.units.some((u) => u.side === "enemy" && u.hp > 0) ||
+      !n.units.some((u) => u.side === "ally" && u.hp > 0) ||
+      n.elapsed >= 90
+    )
+      n.result = "complete";
+  } else if (!n.units.some((u) => u.side === "enemy" && u.hp > 0))
     n.result = "victory";
   else if (
     !n.units.some((u) => u.side === "ally" && u.hp > 0) ||

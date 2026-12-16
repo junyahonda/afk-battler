@@ -50,6 +50,11 @@ export const CURRENCIES = {
     symbol: "✪",
     source: "Completed Bounty Board contracts",
   },
+  guildCoins: {
+    name: "Guild Coins",
+    symbol: "⛨",
+    source: "Guild Boss timed damage-race hunts",
+  },
 };
 export const GEAR_SETS = {
   vanguard: { name: "Vanguard", two: { hp: 0.08 }, four: { atk: 0.1 } },
